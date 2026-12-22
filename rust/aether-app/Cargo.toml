@@ -1,0 +1,52 @@
+[package]
+name = "aether-app"
+description = "Aether HE desktop app: wry/tao window hosting the existing web UI, with the window.pywebview.api bridge in Rust."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "aether-he"
+path = "src/main.rs"
+
+[dependencies]
+aether-protocol = { path = "../aether-protocol" }
+aether-device = { path = "../aether-device" }
+aether-effects = { path = "../aether-effects" }
+aether-stats = { path = "../aether-stats" }
+aether-host = { path = "../aether-host" }
+aether-games = { path = "../aether-games" }
+aether-updater = { path = "../aether-updater" }
+serde = { workspace = true }
+# Hash of the board folder name for backups (already vendored, in use by aether-updater).
+sha2 = "0.10.9"
+# preserve_order: settings.json keeps the key order Python wrote.
+serde_json = { workspace = true, features = ["preserve_order"] }
+hidapi = "=2.6.7"
+# Pinned to what the offline cargo cache holds.
+wry = "=0.53.1"
+tao = "0.34"
+
+[target.'cfg(windows)'.dependencies]
+# The typing assist: the hook thread and the makes-sense model (built in main only; tests use a fake host).
+aether-typing = { path = "../aether-typing" }
+aether-typing-c = { path = "../aether-typing-c" }
+# Our own WebMessageReceived handler (wry's panics on file:// pages); versions as in Cargo.lock.
+webview2-com = "=0.38.0"
+windows-core = "=0.61.2"
+windows-sys = { version = "0.59", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_Security",
+  "Win32_System_LibraryLoader",
+  "Win32_System_SystemInformation",
+  "Win32_System_Threading",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+aether-device = { path = "../aether-device", features = ["testkit"] }
+http = "1"

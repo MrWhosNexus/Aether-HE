@@ -10,6 +10,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
+import protocol_mini60 as pm
 import protocol_sonix as ps
 
 
@@ -34,6 +35,13 @@ def test_lighting_frames_match_capture():
         got = ps.build_light(mode, flag=flag)
         assert len(got) == 64
         assert got == H(hexframe), f"mode={mode:#x} flag={flag}"
+
+
+def test_the_mini60_builder_reproduces_the_capture():
+    """The #4 board speaks the HFD protocol (protocol_mini60 drives it;
+    protocol_sonix mis-parsed it and nothing uses it)."""
+    for (mode, flag), hexframe in LIGHT_FRAMES.items():
+        assert pm.build_light(mode, color_mode=flag) == H(hexframe), f"mode={mode:#x} flag={flag}"
 
 
 def test_lighting_marker_and_cmd():

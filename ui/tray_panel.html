@@ -130,16 +130,25 @@
 
   const renderEffects = () => {
     const box = $("effects");
-    box.innerHTML = "";
+    box.textContent = "";
     if (!state.effects.length) {
-      box.innerHTML = '<div class="empty">Open Aether HE once so it can list this board’s effects.</div>';
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      empty.textContent = "Open Aether HE once so it can list this board’s effects.";
+      box.appendChild(empty);
       return;
     }
     state.effects.forEach(e => {
       const d = document.createElement("div");
       d.className = "chip" + (e.id === state.pattern ? " on" : "");
       d.title = e.label || e.id;
-      d.innerHTML = (e.icon ? '<span class="ico">' + e.icon + '</span>' : "") + (e.label || e.id);
+      if (e.icon) {
+        const ico = document.createElement("span");
+        ico.className = "ico";
+        ico.textContent = e.icon;
+        d.appendChild(ico);
+      }
+      d.appendChild(document.createTextNode(e.label || e.id));
       d.onclick = () => {
         state.pattern = e.id; renderEffects();
         call("set_effect", e.id).then(r => flash(r && r.ok ? "" : (r && r.error) || "failed"));

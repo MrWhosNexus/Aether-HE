@@ -212,16 +212,23 @@
       const extra = bl.modes.filter(m => !known.has(m.id)).map(m => ({
         id: m.id,
         label: m.name || m.id,
-        icon: DATA_MODE_ICONS[m.id] || "▣"
+        icon: DATA_MODE_ICONS[m.id] || "▣",
+        nameUnverified: !!m.nameUnverified
       }));
-      return extra.length ? LIGHT_MODES.concat(extra) : LIGHT_MODES;
+      const unsure = new Set(bl.modes.filter(m => m.nameUnverified).map(m => m.id));
+      const grid = LIGHT_MODES.map(m => unsure.has(m.id) ? {
+        ...m,
+        nameUnverified: true
+      } : m);
+      return extra.length || unsure.size ? grid.concat(extra) : LIGHT_MODES;
     }
     return bl.modes.map(m => {
       const legacy = LIGHT_MODES.find(x => x.id === m.id);
       return {
         id: m.id,
         label: m.name || legacy && legacy.label || m.id,
-        icon: DATA_MODE_ICONS[m.id] || legacy && legacy.icon || "▣"
+        icon: DATA_MODE_ICONS[m.id] || legacy && legacy.icon || "▣",
+        nameUnverified: !!m.nameUnverified
       };
     });
   };
@@ -424,6 +431,7 @@
   const previewSimColor = (bl, s, idx) => {
     const colors = s.colors || [];
     if (s.pattern === "static") return colors[0];
+    if (s.pattern === "custom") return s.bgColor; // only painted keys are lit
     const rule = modeRuleFor(bl, s.pattern);
     const legacyId = LIGHT_MODES.some(m => m.id === s.pattern);
     if (rule && s.pattern !== "custom" && (!legacyId || bl.hostEngine === false)) {
@@ -515,6 +523,10 @@
     return "static";
   };
 
+  /* Effect-colour slots, for the palette and for each zone. The default palette has six, and the host effects
+     use every one, so the limit must not be lower than that. The engine takes any number of colours per zone. */
+  const MAX_COLORS = 6;
+
   /* ===== Effect zones panel (custom mode) — verbatim behavior from sections.jsx.
      `degraded` (Set|null): press-reactive mode ids to mark ≈ on fps-capped boards —
      same marker idiom as the Mode Picker grid, whose footnote explains it. Null on
@@ -590,7 +602,7 @@
       colors: z.colors.filter((_, j) => j !== i)
     }),
     className: "absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-slate-900 ring-1 ring-white/20 text-[var(--text-dim)] hover:text-rose-300 grid place-items-center text-[9px]"
-  }, "\u2715"))), (z.colors || []).length < 4 && /*#__PURE__*/React.createElement("button", {
+  }, "\u2715"))), (z.colors || []).length < MAX_COLORS && /*#__PURE__*/React.createElement("button", {
     onClick: () => onUpdate(z.id, {
       colors: [...(z.colors || []), "#ffffff"]
     }),
@@ -874,8 +886,14 @@
         className: "text-[12px]"
       }, m.icon), " ", m.label, degraded && /*#__PURE__*/React.createElement("span", {
         className: "font-mono text-[9px] opacity-70"
-      }, "\u2248"));
-    })), musicNote && /*#__PURE__*/React.createElement("div", {
+      }, "\u2248"), m.nameUnverified && /*#__PURE__*/React.createElement("span", {
+        "data-unverified": true,
+        className: "font-mono text-[9px] opacity-70"
+      }, "*"));
+    })), modeGrid.some(m => m.nameUnverified) && /*#__PURE__*/React.createElement("div", {
+      "data-unverified-note": true,
+      className: "mt-2 font-mono text-[10px] text-[var(--text-faint)] leading-relaxed"
+    }, "* Effect name read from the vendor driver's source, not checked on a keyboard."), musicNote && /*#__PURE__*/React.createElement("div", {
       "data-music-note": true,
       className: "mt-2 font-mono text-[10px] text-[var(--text-faint)] leading-relaxed"
     }, musicNote), firmwareOnly && /*#__PURE__*/React.createElement("div", {
@@ -1005,8 +1023,8 @@
       setColors(p);
     };
     const addSlot = () => {
-      if (palette.length >= 4) return;
-      const seeds = ["#663390", "#009fa6", "#a62848", "#a66e14"];
+      if (palette.length >= MAX_COLORS) return;
+      const seeds = ["#663390", "#009fa6", "#a62848", "#a66e14", "#2f6fed", "#3ca65a"];
       const next = seeds[palette.length] || "#a6a6a6";
       setColors([...palette, next]);
       setActiveSlot(palette.length);
@@ -1025,7 +1043,7 @@
       className: "flex items-baseline justify-between mb-2"
     }, /*#__PURE__*/React.createElement("span", {
       className: "font-display text-[11px] uppercase tracking-[0.22em] text-[var(--text-dim)]"
-    }, "Effect colors \xB7 ", palette.length, "/4"), /*#__PURE__*/React.createElement("div", {
+    }, "Effect colors \xB7 ", palette.length, "/", Math.max(MAX_COLORS, palette.length)), /*#__PURE__*/React.createElement("div", {
       className: "flex items-center gap-3"
     }, palette.length > 0 && /*#__PURE__*/React.createElement("button", {
       onClick: () => setColors([]),
@@ -1066,7 +1084,7 @@
         title: "Remove",
         className: "absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-slate-900 ring-1 ring-white/20 text-slate-300 hover:text-rose-300 grid place-items-center text-[10px] opacity-0 group-hover:opacity-100 transition-opacity"
       }, "\u2715"));
-    }), palette.length < 4 && /*#__PURE__*/React.createElement("button", {
+    }), palette.length < MAX_COLORS && /*#__PURE__*/React.createElement("button", {
       onClick: addSlot,
       className: "flex-1 min-w-0 h-16 rounded-2xl border-2 border-dashed border-[var(--line)] bg-white/[0.02] text-[var(--text-dim)] hover:border-[color-mix(in_srgb,var(--accent)_30%,transparent)] hover:bg-white/[0.04] hover:text-white grid place-items-center transition-all"
     }, /*#__PURE__*/React.createElement("span", {

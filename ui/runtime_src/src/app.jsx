@@ -49,8 +49,11 @@ const wsArr = (key, label) => {
 // desktop: workspaces/dashboard.jsx exports a component as DASHBOARD_PAGE.
 // If that file failed to load, the "coming soon" placeholder shows instead.
 const DashboardPage = window.AetherWorkspaces && window.AetherWorkspaces.DASHBOARD_PAGE;
+// Writing (internal id "typing") is a composed page too (one switch, a few settings): workspaces/typing.jsx.
+const TypingPage = window.AetherWorkspaces && window.AetherWorkspaces.TYPING_PAGE;
 const WIDGETS = {
   dashboard: comingSoon("Dashboard"),
+  typing: comingSoon("Writing"),
   actuation: wsArr("ACTUATION_WIDGETS", "Actuation"),
   keymap:    wsArr("KEYMAP_WIDGETS", "Keymap"),
   macros:    wsArr("MACROS_WIDGETS", "Macros"),
@@ -69,6 +72,8 @@ const WIDGETS = {
 // statistics (keyStats: a board with a live travel stream).
 const SECTION_CAPS = { macros: "macros", analytics: "keyStats" };
 const sectionAllowed = (id, board) => {
+  // A tab that no longer exists (a remembered "writing" from the in-app Writing tab) falls back to the Dashboard.
+  if (!SECTION_DEFS.some(sdef => sdef.id === id)) return false;
   const cap = SECTION_CAPS[id];
   if (!cap) return true;
   const caps = board && board.capabilities;
@@ -111,6 +116,11 @@ const apiCall = (name, ...args) => {
 // host effect engine, THEN write a firmware mode). Resolves to the last result.
 const callSeq = (calls) =>
   calls.reduce((p, c) => p.then(() => apiCall(...c)), Promise.resolve());
+// A write whose outcome is shown to the user: always resolves to a reply,
+// whether the bridge answered, returned nothing or threw.
+const bridgeReply = (name, ...args) => apiCall(name, ...args).then(
+  r => r || { ok: false, error: "no reply" },
+  e => ({ ok: false, error: String((e && e.message) || e) }));
 
 const hexToRgbArr = (hex) => {
   const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || "");
@@ -683,6 +693,12 @@ function App() {
   // wins, except once: settings written before the Dashboard existed lack
   // globals.dashboardIntro, so the first launch after the update lands here.
   const [section, setSection] = useState("dashboard");
+  const [bridgeTick, setBridgeTick] = useState(0);   // the bridge can arrive after first paint (pywebviewready)
+  useEffect(() => {
+    const onReady = () => setBridgeTick(n => n + 1);
+    window.addEventListener("pywebviewready", onReady);
+    return () => window.removeEventListener("pywebviewready", onReady);
+  }, []);
 
   // ---- board awareness (additive; single-board path unchanged) --------------
   // `board` mirrors get_board().active; `boardRoster` mirrors list_boards().boards
@@ -946,6 +962,7 @@ function App() {
     const LBH = window.AetherWorkspaces && window.AetherWorkspaces.LIGHTING_BOARD;
     const bl = (board && board.lighting) || null;
     window.AetherKeyboard.KB_ROWS.flat().forEach(([_, __, code], idx) => {
+      if (!power) { m[code] = "#000000"; return; }        // lights off: a dark board
       if (perKeyColors[code]) { m[code] = perKeyColors[code]; return; }
       if (LBH && LBH.previewSimColor) {
         m[code] = LBH.previewSimColor(bl, { pattern, colors, bgColor }, idx);
@@ -957,20 +974,27 @@ function App() {
       m[code] = hit ? colors[idx % colors.length] : bgColor;
     });
     return m;
-  }, [section, colors, bgColor, perKeyColors, pattern, board]);
+  }, [section, colors, bgColor, perKeyColors, pattern, board, power]);
 
   const selectedKey = useMemo(() => Array.from(selectedKeys)[0] || null, [selectedKeys]);
 
   /* ===== HID bridge: handlers ===== */
+  // Set by a manual disconnect: the watchdog must not reconnect until the user
+  // connects again or re-ticks Auto. Not persisted, so a restart clears it.
+  const userDisconnected = useRef(false);
+  useEffect(() => { if (autoConnect) userDisconnected.current = false; }, [autoConnect]);
+
   // Pair button -> real connect / disconnect.
   const togglePair = () => {
     if (connecting) return;
     setConnecting(true);
     if (connected) {
+      userDisconnected.current = true;
       apiCall("disconnect")
         .then(() => { setConnected(false); setLiveDepths(null); })
         .finally(() => setConnecting(false));
     } else {
+      userDisconnected.current = false;
       apiCall("connect")
         .then(r => setConnected(!!(r && r.ok)))
         .finally(() => setConnecting(false));
@@ -1037,6 +1061,7 @@ function App() {
     try {
       const r = await apiCall("select_board", slug);
       if (!r || !r.ok) return r || { ok: false, error: "select_board failed" };
+      userDisconnected.current = false;   // picking a board asks to connect to it
       setConnected(false);
       setLiveDepths(null); setLightFrame(null);
       setTravelTest(false); setCalibrating(false); setCalibratedKeys(new Set());
@@ -1125,11 +1150,26 @@ function App() {
     }
   };
 
+  // The screen follows the reply: a refused start never shows "calibrating",
+  // and a refused stop keeps the Stop button so it can be pressed again.
+  const calibPending = useRef(false);
   const handleCalibrate = (start) => {
-    setCalibrating(start);
-    if (start) setCalibratedKeys(new Set());
-    apiCall("calibrate", start, false);   // lighting keeps running during calibration
+    if (calibPending.current) return;
+    calibPending.current = true;
+    bridgeReply("calibrate", start, false).then(r => {   // lighting keeps running during calibration
+      calibPending.current = false;
+      if (r && r.ok) {
+        if (start) setCalibratedKeys(new Set());
+        setCalibrating(start);
+      } else if (!r.unsupported) {
+        pushNotice(start
+          ? `Calibration did not start: ${r.error || "no reply"}`
+          : `Calibration did not stop: ${r.error || "no reply"}`);
+      }
+    });
   };
+  // A disconnect disarms calibration on the board side.
+  useEffect(() => { if (!connected) setCalibrating(false); }, [connected]);
 
   // Gamepad: push the current map then toggle capture on/off.
   const [gamepadError, setGamepadError] = useState(null);   // {msg, needsDriver}
@@ -1357,16 +1397,17 @@ function App() {
     const tick = async () => {
       if (!alive || busy || connectingRef.current || restartingRef.current) return;
       if (!autoConnect && !connectedRef.current) return;   // nothing to watch
+      if (userDisconnected.current && !connectedRef.current) return;   // held offline
       busy = true;
       try {
         const s = await apiCall("status");
         const isOpen = !!(s && s.connected);
         if (s && s.restarting) { busy = false; return; }   // set_poll owns the link
         if (isOpen) {
-          if (!connectedRef.current) setConnected(true);
+          if (!connectedRef.current && !userDisconnected.current) setConnected(true);
         } else {
           if (connectedRef.current) { setConnected(false); setLiveDepths(null); }
-          if (autoConnect) {
+          if (autoConnect && !userDisconnected.current) {
             const r = await apiCall("connect");
             if (alive && r && r.ok) setConnected(true);
           }
@@ -1396,6 +1437,20 @@ function App() {
   // `board` is read through a ref and keyed by slug so the 5s roster poll
   // (which rebuilds the object identity) never re-sends lighting; a genuine
   // board switch (slug change) re-resolves and re-sends once.
+  // A failed lighting write is shown once per notice lifetime, however many
+  // writes a slider drag produces.
+  const lightFailAt = useRef(0);
+  const lightReply = (r) => {
+    if (r.ok !== false || r.unsupported) return;   // unsupported has its own notice
+    const now = Date.now();
+    if (now - lightFailAt.current < 6000) return;
+    lightFailAt.current = now;
+    pushNotice(`Lighting not written: ${r.error || "no reply"}`);
+  };
+  // In order, like callSeq, checking every reply.
+  const sendLight = (calls) =>
+    calls.reduce((p, c) => p.then(() => bridgeReply(...c).then(lightReply)), Promise.resolve());
+
   const boardRef = useRef(null);
   boardRef.current = board;
   const boardSlug = (board && board.slug) || null;
@@ -1421,7 +1476,7 @@ function App() {
         // its own thread, so ["stop_multicolor", "set_light"] fired together
         // can land as set_light THEN stop — the engine's last frame overwrites
         // the static colour and the board is left on stale Custom pixels.
-        callSeq(built.calls);
+        sendLight(built.calls);
         // Honest fallback: the selected mode exists on neither this board's
         // firmware nor the host engine — static was shown instead of silently
         // sending a byte that may mean OFF. Same notice pipe as the backend's
@@ -1441,12 +1496,12 @@ function App() {
       // Static and Full-RGB use the firmware mode directly.
       const useHost = power && !fullColor && pattern !== "static";
       if (useHost) {
-        apiCall("start_multicolor", pattern, colors.map(hexToRgbArr),
-                bgScaled, brightness, speed, direction, striOrient);
+        sendLight([["start_multicolor", pattern, colors.map(hexToRgbArr),
+                    bgScaled, brightness, speed, direction, striOrient]]);
       } else {
         const [r, g, b] = hexToRgbArr(colors[0] || "#ffffff");
         const [br, bg, bb] = bgScaled;
-        callSeq([
+        sendLight([
           ["stop_multicolor"],
           ["set_light", MODE_BYTE[pattern] ?? 0, r, g, b,
            briByte(brightness), spdByte(speed), br, bg, bb, direction, power,
@@ -1467,7 +1522,7 @@ function App() {
       // pre-scaling here would make the bg dimmer than the effect colors by
       // exactly the bgBright ratio (the two used to fight).
       const bgScaled = hexToRgbArr(bgColor);
-      apiCall("start_zones", zones.map(z => ({
+      sendLight([["start_zones", zones.map(z => ({
         codes: z.codes,
         mode: z.mode,
         colors: (z.colors || []).map(hexToRgbArr),
@@ -1475,7 +1530,7 @@ function App() {
         brightness,
         speed: z.speed != null ? z.speed : speed,
         direction,
-      })));
+      }))]]);
     } else {
       const map = {};
       Object.entries(perKeyColors || {}).forEach(([code, hex]) => { map[code] = hexToRgbArr(hex); });
@@ -1483,7 +1538,8 @@ function App() {
       // so its bytes are unchanged; MINI 60 HE PRO: 5).
       const bl = (boardRef.current && boardRef.current.lighting) || null;
       // Ordered: the engine must be stopped BEFORE the per-key table lands.
-      callSeq([
+      // With nothing painted the backend answers "no colors": not a failure.
+      (Object.keys(map).length ? sendLight : callSeq)([
         ["stop_multicolor"],
         ["set_custom_colors", map,
          briByte(brightness, (bl && bl.brightnessMax) || 4),
@@ -1509,9 +1565,25 @@ function App() {
   // the badge ("N selected"). Nothing else can race the write.
   // Read every key's stored actuation back from the firmware, normalise it to
   // {code: mm}, and stash it on JS state so the board can render per-key.
+  // A key whose stored value is unknown shows "—", not what it held before.
+  const forgetPerKey = (codes) => {
+    const drop = (prev) => {
+      const next = { ...prev };
+      codes.forEach(c => delete next[c]);
+      return next;
+    };
+    setPerKeyActuation(drop);
+    setPerKeyTrigger(drop);
+  };
   const refreshPerKeyActuation = async () => {
     if (!connected) return;
     const r = await apiCall("verify_actuation", []);
+    if (r && r.no_reply) {
+      setPerKeyActuation({});
+      setPerKeyTrigger({});
+      pushNotice("The keyboard did not answer, so its stored actuation is unknown", { label: "Check" });
+      return;
+    }
     if (!r || r.ok === false || !r.actuation_mm) return;
     setPerKeyActuation(r.actuation_mm);
     if (r.trigger) setPerKeyTrigger(r.trigger);
@@ -1546,14 +1618,21 @@ function App() {
       if (v.trigger) setPerKeyTrigger(prev => ({ ...prev, ...v.trigger }));
       const missing = codes.filter(c => v.actuation_mm[c] == null);
       const off = codes.filter(c => v.actuation_mm[c] != null && Math.abs(v.actuation_mm[c] - travel) > 0.006);
-      if (missing.length || off.length)
-        pushNotice(`Read-back differs from what was written on ${missing.length + off.length} key(s)` +
-                   (off.length ? ` (e.g. ${off[0]}: ${v.actuation_mm[off[0]].toFixed(2)} mm)` : ""),
+      if (off.length)
+        pushNotice(`Read-back differs from what was written on ${off.length} key(s)` +
+                   ` (e.g. ${off[0]}: ${v.actuation_mm[off[0]].toFixed(2)} mm)`, { label: "Check" });
+      if (missing.length) {
+        forgetPerKey(missing);
+        pushNotice(`The keyboard did not answer for ${missing.length} key(s), so their stored actuation is unknown`,
                    { label: "Check" });
-      return { ...r, readback: v.actuation_mm };
+      }
+      return { ...r, readback: v.actuation_mm, confirmed: !missing.length && !off.length };
     }
-    pushNotice("Actuation written, but the read-back failed: the board view may be stale", { label: "Check" });
-    return { ...r, readback: null };
+    forgetPerKey(codes);
+    pushNotice(v && v.no_reply
+      ? "Actuation sent, but the keyboard did not answer the read-back, so it may not have been applied"
+      : "Actuation sent, but the read-back failed, so the stored actuation is unknown", { label: "Check" });
+    return { ...r, readback: null, confirmed: false };
   };
   const applyActuation = () =>
     writeActuation(Array.from(selectedKeys), actuation, rtEnabled ? 13 : 0, rtPress, rtRelease);
@@ -1680,11 +1759,11 @@ function App() {
 
   // Live effect colors for the in-app keyboard (overrides the static preview).
   const ledMapLive = useMemo(() => {
-    if (!lightFrame) return null;
+    if (!lightFrame || !power) return null;
     const m = {};
     for (const code in lightFrame) m[code] = rgbToHex(lightFrame[code]);
     return m;
-  }, [lightFrame]);
+  }, [lightFrame, power]);
 
   // Hero badge & breadcrumb vary by section
   const breadcrumb = useMemo(() => {
@@ -1749,12 +1828,19 @@ function App() {
   };
   const deselectAllKeys = () => setSelectedKeys(new Set());
   const resetTrigger = () => { setActuation(1.70); setRtPress(0.05); setRtRelease(0.05); };
+  // Both resolve to the backend's reply, so the editor only claims what happened.
+  const refused = (error) => Promise.resolve({ ok: false, error });
   const remapSelected = (label) => {
     const hid = HID_BY_LABEL[label];
-    if (connected && hid != null && selectedKeys.size) apiCall("set_remap", Array.from(selectedKeys), hid);
+    if (!selectedKeys.size) return refused("no keys selected");
+    if (hid == null) return refused(`${label} cannot be assigned`);
+    if (!connected) return refused("the keyboard is not connected");
+    return bridgeReply("set_remap", Array.from(selectedKeys), hid);
   };
   const resetRemapSelected = () => {
-    if (connected && selectedKeys.size) apiCall("reset_remap", Array.from(selectedKeys));
+    if (!selectedKeys.size) return refused("no keys selected");
+    if (!connected) return refused("the keyboard is not connected");
+    return bridgeReply("reset_remap", Array.from(selectedKeys));
   };
 
   /* ============================================================
@@ -1824,10 +1910,10 @@ function App() {
   const padHidden = (id) => id === "gamepad" && padSupported === false;
   const sectionDefs = useMemo(
     () => SECTION_DEFS.filter(sdef => sectionAllowed(sdef.id, board) && !padHidden(sdef.id)),
-    [board, padSupported]);
+    [board, padSupported, bridgeTick]);
   useEffect(() => {
     if (!sectionAllowed(section, board) || padHidden(section)) setSection("dashboard");
-  }, [section, board, padSupported]);
+  }, [section, board, padSupported, bridgeTick]);
 
   const tree = (
     <>
@@ -1839,6 +1925,13 @@ function App() {
         autoConnect={autoConnect} setAutoConnect={setAutoConnect}
         onOpenSettings={() => setSection("settings")}
         zoom={uiZoom} setZoom={setUiZoom}
+        // Board picker — lists the registry's OFFERED boards (same flag as the
+        // wizard) once the live roster arrives; until then the bar shows its
+        // plain status chip.
+        renderPicker={BoardPicker && ((chip) => (
+          <BoardPicker {...chip} roster={boardRoster} active={board}
+                       switching={boardSwitching} onSelect={selectBoard}/>
+        ))}
       />
 
       <main id="desktop-main" className="desktop-main">
@@ -1846,15 +1939,13 @@ function App() {
           ? <div className="workspace" data-section="dashboard" style={{ paddingBottom: 0 }}>
               <DashboardPage {...ctx}/>
             </div>
+          : section === "typing" && TypingPage
+          // 1460, not 1480: this page scrolls, so leave room for the scrollbar or it also scrolls sideways.
+          ? <div className="workspace" data-section="typing" style={{ width: 1460, paddingBottom: 0 }}>
+              <TypingPage {...ctx}/>
+            </div>
           : <Workspace section={section} widgets={WIDGETS[section] || []} ctx={ctx}/>}
       </main>
-
-      {/* Board picker — lists the registry's OFFERED boards (same flag as the
-          wizard) once the live roster arrives; renders null without a bridge. */}
-      {BoardPicker && (
-        <BoardPicker roster={boardRoster} active={board}
-                     switching={boardSwitching} onSelect={selectBoard}/>
-      )}
 
       {/* Honest failure surfacing for {unsupported:true} results. Renders null
           when there are no notices (always, on fully-supported boards). */}

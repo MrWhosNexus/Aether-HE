@@ -271,7 +271,7 @@ function Hero({ ctx, store, modes, mode, setMode }) {
           mode={panelMode} layer="default" showPill={false} showFooter={false}
           selectedKeys={focus} setSelectedKeys={setFocus}
           ledMap={mode === "heatmap" && An ? An.heatLedMap(keys) : null}
-          actuationPoint={typeof ctx.actuation === "number" ? ctx.actuation : 1.70}
+          actuationPoint={null}
           rtPress={0} rtRelease={0}
           perKeyOverride={mode === "heatmap" ? null : override}
           liveDepths={mode === "live" ? ctx.liveDepths : null}

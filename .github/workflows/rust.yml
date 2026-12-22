@@ -1,0 +1,140 @@
+name: Rust
+
+# Tests the Rust app on pull requests and pushes. A manual run ("Run workflow")
+# also builds the release exe and installer-rust.iss and uploads them, with
+# SHA-256 sums, as a workflow artifact. It never creates a GitHub release or a
+# tag, and nothing here is signed. The Python release is release.yml.
+# How to ship from that artifact: docs/RUST_RELEASE.md.
+on:
+  pull_request:
+    paths:
+      - "rust/**"
+      - "third_party/**"
+      - ".cargo/**"
+      # Read by the Rust tests and the installer:
+      - "ui/**"
+      - "data/**"
+      - "installer-rust.iss"
+      - "installer.iss"
+      - ".github/workflows/rust.yml"
+  push:
+    branches: ["**"]
+    paths:
+      - "rust/**"
+      - "third_party/**"
+      - ".cargo/**"
+      # Read by the Rust tests and the installer:
+      - "ui/**"
+      - "data/**"
+      - "installer-rust.iss"
+      - "installer.iss"
+      - ".github/workflows/rust.yml"
+  workflow_dispatch:
+
+# Read-only for every job. Pull requests (forks included) get no write token
+# and no secrets; never add either here.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: cargo test
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      # Run from the repository root so .cargo/config.toml (static CRT) applies.
+      - name: Test the workspace
+        run: cargo test --locked --workspace --manifest-path rust/Cargo.toml
+
+  installer:
+    name: Build installer (unsigned)
+    if: github.event_name == 'workflow_dispatch'
+    needs: test
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      # SHA-256 of ViGEmBus_1.22.0_x64_x86_arm64.exe. NOT SET: the repository
+      # records no hash for this file and GitHub publishes no digest for it, so
+      # this job fails until the owner writes one here (docs/RUST_RELEASE.md,
+      # step 1). Change it only in a reviewed commit.
+      VIGEMBUS_SHA256: ""
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # The driver is not in the repository. It must be in vendor\ BEFORE cargo
+      # runs: rust/aether-host/build.rs compiles its hash into the exe. Without
+      # the pinned hash above the build stops.
+      - name: Fetch and verify ViGEmBus
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:VIGEMBUS_SHA256 -notmatch '^[0-9a-fA-F]{64}$') {
+            throw 'No ViGEmBus SHA-256 is pinned in .github/workflows/rust.yml (see docs/RUST_RELEASE.md).'
+          }
+          New-Item -ItemType Directory -Force vendor | Out-Null
+          # Same file build_installer.bat downloads.
+          $url = 'https://github.com/nefarius/ViGEmBus/releases/download/v1.22.0/ViGEmBus_1.22.0_x64_x86_arm64.exe'
+          Invoke-WebRequest -Uri $url -OutFile vendor\ViGEmBus_Setup.exe -UseBasicParsing
+          $actual = (Get-FileHash vendor\ViGEmBus_Setup.exe -Algorithm SHA256).Hash
+          if ($actual -ne $env:VIGEMBUS_SHA256) { throw "ViGEmBus SHA-256 mismatch: got $actual" }
+          $signature = Get-AuthenticodeSignature vendor\ViGEmBus_Setup.exe
+          if ($signature.Status -ne 'Valid') { throw "ViGEmBus signature: $($signature.Status)" }
+          Write-Output "ViGEmBus signed by $($signature.SignerCertificate.Subject)"
+
+      - name: Build the release exe
+        run: cargo build --locked --release --manifest-path rust/Cargo.toml -p aether-app
+
+      - name: The exe must not need the VC++ runtime
+        run: python tools/pe_imports.py rust/target/release/aether-he.exe --fail-on "vcruntime*" "api-ms-win-crt-*" "msvcp*"
+
+      # Not version-pinned (same as release.yml); the version used is recorded
+      # in BUILD-INFO.txt.
+      - name: Install Inno Setup
+        run: |
+          choco install innosetup --no-progress -y
+          if ($LASTEXITCODE -ne 0) { throw "choco exit $LASTEXITCODE" }
+
+      - name: Compile installer-rust.iss
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $metadata = cargo metadata --locked --no-deps --format-version 1 --manifest-path rust/Cargo.toml | ConvertFrom-Json
+          $version = ($metadata.packages | Where-Object name -eq 'aether-app').version
+          if (-not $version) { throw 'could not read the aether-app version' }
+          if ($version -match '[-+]') {
+            Write-Output "::warning::Version $version has a suffix: this is a test build, do not publish it."
+          }
+          $iscc = Get-Item "${env:ProgramFiles(x86)}\Inno Setup *\ISCC.exe", "$env:ProgramFiles\Inno Setup *\ISCC.exe" -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+          if (-not $iscc) { throw 'ISCC.exe not found' }
+          & $iscc.FullName /DRequireViGEm "/DMyAppVersion=$version" installer-rust.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC exit $LASTEXITCODE" }
+
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item dist\AetherHE-Setup.exe, rust\target\release\aether-he.exe out
+          $sums = Get-ChildItem out\*.exe | ForEach-Object {
+            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
+          }
+          $sums | Set-Content out\SHA256SUMS.txt -Encoding ascii
+          @(
+            "UNSIGNED BUILD"
+            "commit: $env:GITHUB_SHA"
+            "version: $version"
+            "rustc: $(rustc --version)"
+            "Inno Setup: $($iscc.VersionInfo.ProductVersion) at $($iscc.DirectoryName)"
+            "Cargo.lock sha256: $((Get-FileHash rust\Cargo.lock).Hash.ToLower())"
+            "ViGEmBus sha256: $((Get-FileHash vendor\ViGEmBus_Setup.exe).Hash.ToLower())"
+          ) | Set-Content out\BUILD-INFO.txt -Encoding utf8
+          $sums
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: rust-windows-unsigned
+          path: out/
+          if-no-files-found: error

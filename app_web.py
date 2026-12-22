@@ -858,8 +858,11 @@ class Api:
     _UI68_CODES = frozenset({"Ins", "Del", "PgUp", "PgDn", "Up", "Left", "Down", "Right"})
 
     def _ui_layout(self):
-        """Which on-screen keyboard the UI draws for the active keymap: "68"
-        for the WIN 68 HE / HE Max key set, else "60" (the Win60 drawing)."""
+        """Which on-screen keyboard the UI draws: the board's registry
+        `uiLayout`; without one, "68" for the WIN 68 key set, else "60"."""
+        declared = getattr(getattr(self, "board", None), "ui_layout", None)
+        if declared:
+            return declared
         km = getattr(self, "km", None)
         codes = set(getattr(km, "index_of_code", None) or ())
         return "68" if self._UI68_CODES <= codes and "Menu" not in codes else "60"
@@ -1784,6 +1787,17 @@ class Api:
             return self._fail(e)
 
     # ---- key remap (per-board keymap table) ----
+    @contextlib.contextmanager
+    def _remap_change(self):
+        """A write that fails leaves the cached remaps as they were, so a later
+        write cannot apply a change the UI reported as failed."""
+        with self._lock:
+            before = dict(self._remaps)
+            try:
+                yield
+            except BaseException:
+                self._remaps = before
+                raise
     def _flush_remaps(self, restore_indices=()):
         # Read-modify-write over the board's current base layer: only our
         # remap overrides and the keys being reset (`restore_indices`)
@@ -1807,9 +1821,10 @@ class Api:
         if not idxs:
             return {"ok": False, "error": "no keys selected"}
         try:
-            for i in idxs:
-                self._remaps[i] = int(target_hid) & 0xFF
-            self._flush_remaps()
+            with self._remap_change():
+                for i in idxs:
+                    self._remaps[i] = int(target_hid) & 0xFF
+                self._flush_remaps()
             return {"ok": True, "keys": len(idxs)}
         except Exception as e:
             return self._fail(e)
@@ -1819,16 +1834,17 @@ class Api:
         if not self.km:
             return {"ok": False, "error": "no keymap"}
         try:
-            if not codes:
-                restore = set(self._remaps)
-                self._remaps = {}
-            else:
-                restore = set(self.km.indices_for_codes(codes))
-                for i in restore:
-                    self._remaps.pop(i, None)
-            # The reset keys must be named explicitly: with a read-modify-
-            # write the old override would otherwise survive on the board.
-            self._flush_remaps(restore_indices=restore)
+            with self._remap_change():
+                if not codes:
+                    restore = set(self._remaps)
+                    self._remaps = {}
+                else:
+                    restore = set(self.km.indices_for_codes(codes))
+                    for i in restore:
+                        self._remaps.pop(i, None)
+                # The reset keys must be named explicitly: with a read-modify-
+                # write the old override would otherwise survive on the board.
+                self._flush_remaps(restore_indices=restore)
             return {"ok": True}
         except Exception as e:
             return self._fail(e)
@@ -1847,8 +1863,9 @@ class Api:
         `model` is the UI's "Model N" NUMBER (1..4) for every board. Turning
         it into a wire byte is the driver's job, because the byte differs per
         board: Win60Driver sends N - 1 (and refuses anything outside 1..4
-        before a frame is written); the MINI 60 and magnet drivers take N as
-        is, as they always have."""
+        before a frame is written); MagnetDriver (WIN 68 HE Max) also sends
+        N - 1, at its own frame offset, and refuses outside 1..4; the MINI 60
+        driver takes N as is, as it always has."""
         if not self.km:
             return {"ok": False, "error": "no keymap"}
         try:
@@ -3412,15 +3429,22 @@ def _report_update_health(window, tries=30, pause=1.0):
 
 
 def _apply_experimental_flags(env=None):
-    """AETHER_EXPERIMENTAL=magnet turns on the WIN 68 HE Max driver's
-    SOURCE-ONLY features (actuation, live travel, SOCD) for a hardware
-    bring-up tester. Off by default; nothing else reads it."""
+    """AETHER_EXPERIMENTAL=magnet turns on the WIN 68 HE Max driver's one
+    remaining SOURCE-ONLY feature, the 0x12 live travel stream, for a
+    hardware bring-up tester. Off by default; nothing else reads it."""
     flags = {f.strip().lower() for f in
              ((os.environ if env is None else env).get("AETHER_EXPERIMENTAL") or "").split(",")}
     import drivers.magnet
+    import drivers.mini60
     drivers.magnet.MagnetDriver.experimental = "magnet" in flags
+    # AETHER_EXPERIMENTAL=f75: the AULA F75 HE's dead zone and macros, which
+    # no F75 owner has run (everything else on the F75 ships on).
+    drivers.mini60.Mini60Driver.experimental_f75 = "f75" in flags
+    if "f75" in flags:
+        log.warning("EXPERIMENTAL: AULA F75 HE dead zone and macros enabled "
+                    "(never run on an F75)")
     if "magnet" in flags:
-        log.warning("EXPERIMENTAL: WIN 68 HE Max actuation/travel/SOCD enabled "
+        log.warning("EXPERIMENTAL: WIN 68 HE Max live travel stream enabled "
                     "(unverified frames, bring-up only)")
 
 

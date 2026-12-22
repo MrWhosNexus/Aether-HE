@@ -388,7 +388,7 @@
     border-bottom: 1px solid var(--line);
   }
   .topbar-inner {
-    max-width: 1600px; margin: 0 auto;
+    max-width: 1720px; margin: 0 auto;
     height: 54px; padding: 0 20px;
     display: flex; align-items: center; gap: 16px;
   }
@@ -410,12 +410,12 @@
     transition: color 0.15s, background 0.15s, border-color 0.15s;
   }
   .topbar-tab:hover { color: var(--text); background: rgba(234,244,240,0.03); }
-  /* Nine labelled tabs + the connect cluster need the bar's full 1600 px
-     cap (measured connected: 1581 px overflowed by 3 px, 1600 px fit with no
-     slack). At or below that only the active tab keeps its label (the
+  /* Ten labelled tabs + the connect cluster need the bar's full 1720 px
+     cap (nine needed 1600 px with no slack; the Typing tab adds about
+     100 px). Below that only the active tab keeps its label (the
      others show the icon, label in the tooltip), so the Pair / zoom / gear
      cluster stays on screen down to the 1160 px minimum window. */
-  @media (max-width: 1600px) {
+  @media (max-width: 1719px) {
     .topbar-tab:not(.on) > span { display: none; }
   }
   .topbar-tab.on {
@@ -440,6 +440,9 @@
     letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-faint);
   }
   .topbar-status.linked .topbar-state { color: color-mix(in srgb, var(--good) 85%, transparent); }
+  /* The status chip doubling as the board picker has a chevron; near the
+     minimum window the dot and the Connected button already say the state. */
+  @media (max-width: 1279px) { button.topbar-status .topbar-state { display: none; } }
   .topbar-auto {
     display: flex; align-items: center; gap: 6px;
     height: 34px; padding: 0 10px; border-radius: 11px;
@@ -34123,10 +34126,22 @@
      transcribed (the Win60 ones were arrows/media that the 68 has physically). */
   const KB_ROWS_68 = [[["Esc", 4, "Escape", "`~"], ["1!", 4, "1", "F1"], ["2@", 4, "2", "F2"], ["3#", 4, "3", "F3"], ["$4", 4, "4", "F4"], ["5%", 4, "5", "F5"], ["6^", 4, "6", "F6"], ["7&", 4, "7", "F7"], ["8*", 4, "8", "F8"], ["9(", 4, "9", "F9"], ["0)", 4, "0", "F10"], ["-_", 4, "Minus", "F11"], ["=+", 4, "Equal", "F12"], ["Back", 8, "Backspace", ""], ["Ins", 4, "Ins", ""]], [["Tab", 6, "Tab", ""], ["Q", 4, "Q", ""], ["W", 4, "W", ""], ["E", 4, "E", ""], ["R", 4, "R", ""], ["T", 4, "T", ""], ["Y", 4, "Y", ""], ["U", 4, "U", ""], ["I", 4, "I", ""], ["O", 4, "O", ""], ["P", 4, "P", ""], ["{[", 4, "Lbr", ""], ["}]", 4, "Rbr", ""], ["\\|", 6, "Bsl", ""], ["Del", 4, "Del", ""]], [["Caps", 7, "Caps"], ["A", 4, "A", ""], ["S", 4, "S", ""], ["D", 4, "D", ""], ["F", 4, "F", ""], ["G", 4, "G", ""], ["H", 4, "H", ""], ["J", 4, "J", ""], ["K", 4, "K", ""], ["L", 4, "L", ""], [";:", 4, "Semi", ""], ["'\"", 4, "Quot", ""], ["Enter", 9, "Enter", ""], ["PgUp", 4, "PgUp", ""]], [["L-Shift", 9, "LShift"], ["Z", 4, "Z", ""], ["X", 4, "X", ""], ["C", 4, "C", ""], ["V", 4, "V", ""], ["B", 4, "B", ""], ["N", 4, "N", ""], ["M", 4, "M", ""], [",<", 4, "Comma", ""], [".>", 4, "Dot", ""], ["/?", 4, "Slash", ""], ["R-Shift", 7, "RShift"], ["↑", 4, "Up", ""], ["PgDn", 4, "PgDn", ""]], [["L-Ctrl", 5, "LCtrl"], ["L-Win", 5, "LWin", ""], ["L-Alt", 5, "LAlt"], ["Space", 25, "Space"], ["R-Alt", 4, "RAlt"], ["Fn", 4, "Fn", "Fn"], ["R-Ctrl", 4, "RCtrl"], ["←", 4, "Left", ""], ["↓", 4, "Down", ""], ["→", 4, "Right", ""]]];
 
+  /* 69-key UK ISO (KP-TE153) and the two 75 % boards. Plain JSON literals
+     (tests/test_ui_layouts.py reads them). A fifth element "tall" makes a key
+     span into the row below (ISO Enter); ["", units, ""] is a spacer. */
+  const KB_ROWS_69_ISO = [[["Esc", 4, "Escape", "`~"], ["1!", 4, "1", "F1"], ["2@", 4, "2", "F2"], ["3#", 4, "3", "F3"], ["$4", 4, "4", "F4"], ["5%", 4, "5", "F5"], ["6^", 4, "6", "F6"], ["7&", 4, "7", "F7"], ["8*", 4, "8", "F8"], ["9(", 4, "9", "F9"], ["0)", 4, "0", "F10"], ["-_", 4, "Minus", "F11"], ["=+", 4, "Equal", "F12"], ["Back", 8, "Backspace", ""], ["Home", 4, "Home", ""]], [["Tab", 6, "Tab", ""], ["Q", 4, "Q", ""], ["W", 4, "W", ""], ["E", 4, "E", ""], ["R", 4, "R", ""], ["T", 4, "T", ""], ["Y", 4, "Y", ""], ["U", 4, "U", ""], ["I", 4, "I", ""], ["O", 4, "O", ""], ["P", 4, "P", ""], ["{[", 4, "Lbr", ""], ["}]", 4, "Rbr", ""], ["Enter", 6, "Enter", "", "tall"], ["Del", 4, "Del", ""]], [["Caps", 6, "Caps", ""], ["A", 4, "A", ""], ["S", 4, "S", ""], ["D", 4, "D", ""], ["F", 4, "F", ""], ["G", 4, "G", ""], ["H", 4, "H", ""], ["J", 4, "J", ""], ["K", 4, "K", ""], ["L", 4, "L", ""], [";:", 4, "Semi", ""], ["'\"", 4, "Quot", ""], ["#~", 4, "Bsl", ""], ["", 6, ""], ["PgUp", 4, "PgUp", ""]], [["L-Shift", 5, "LShift", ""], ["\\|", 4, "IntlBsl", ""], ["Z", 4, "Z", ""], ["X", 4, "X", ""], ["C", 4, "C", ""], ["V", 4, "V", ""], ["B", 4, "B", ""], ["N", 4, "N", ""], ["M", 4, "M", ""], [",<", 4, "Comma", ""], [".>", 4, "Dot", ""], ["/?", 4, "IntlRo", ""], ["R-Shift", 7, "RShift", ""], ["↑", 4, "Up", ""], ["PgDn", 4, "PgDn", ""]], [["L-Ctrl", 5, "LCtrl", ""], ["L-Win", 5, "LWin", ""], ["L-Alt", 5, "LAlt", ""], ["Space", 25, "Space", ""], ["R-Alt", 4, "RAlt", ""], ["Fn", 4, "Fn", "Fn"], ["R-Ctrl", 4, "RCtrl", ""], ["←", 4, "Left", ""], ["↓", 4, "Down", ""], ["→", 4, "Right", ""]]];
+
+  /* AULA F75 HE (80 keys, End by the arrows). */
+  const KB_ROWS_75 = [[["Esc", 4, "Escape", ""], ["", 4, ""], ["F1", 4, "F1", ""], ["F2", 4, "F2", ""], ["F3", 4, "F3", ""], ["F4", 4, "F4", ""], ["", 2, ""], ["F5", 4, "F5", ""], ["F6", 4, "F6", ""], ["F7", 4, "F7", ""], ["F8", 4, "F8", ""], ["", 2, ""], ["F9", 4, "F9", ""], ["F10", 4, "F10", ""], ["F11", 4, "F11", ""], ["F12", 4, "F12", ""], ["", 4, ""]], [["`~", 4, "Grave", ""], ["1!", 4, "1", "F1"], ["2@", 4, "2", "F2"], ["3#", 4, "3", "F3"], ["$4", 4, "4", "F4"], ["5%", 4, "5", "F5"], ["6^", 4, "6", "F6"], ["7&", 4, "7", "F7"], ["8*", 4, "8", "F8"], ["9(", 4, "9", "F9"], ["0)", 4, "0", "F10"], ["-_", 4, "Minus", "F11"], ["=+", 4, "Equal", "F12"], ["Back", 8, "Backspace", ""], ["Del", 4, "Del", ""]], [["Tab", 6, "Tab", ""], ["Q", 4, "Q", ""], ["W", 4, "W", ""], ["E", 4, "E", ""], ["R", 4, "R", ""], ["T", 4, "T", ""], ["Y", 4, "Y", ""], ["U", 4, "U", ""], ["I", 4, "I", ""], ["O", 4, "O", ""], ["P", 4, "P", ""], ["{[", 4, "Lbr", ""], ["}]", 4, "Rbr", ""], ["\\|", 6, "Bsl", ""], ["PgUp", 4, "PgUp", ""]], [["Caps", 7, "Caps", ""], ["A", 4, "A", ""], ["S", 4, "S", ""], ["D", 4, "D", ""], ["F", 4, "F", ""], ["G", 4, "G", ""], ["H", 4, "H", ""], ["J", 4, "J", ""], ["K", 4, "K", ""], ["L", 4, "L", ""], [";:", 4, "Semi", ""], ["'\"", 4, "Quot", ""], ["Enter", 9, "Enter", ""], ["PgDn", 4, "PgDn", ""]], [["L-Shift", 9, "LShift", ""], ["Z", 4, "Z", ""], ["X", 4, "X", ""], ["C", 4, "C", ""], ["V", 4, "V", ""], ["B", 4, "B", ""], ["N", 4, "N", ""], ["M", 4, "M", ""], [",<", 4, "Comma", ""], [".>", 4, "Dot", ""], ["/?", 4, "Slash", ""], ["R-Shift", 7, "RShift", ""], ["↑", 4, "Up", ""], ["End", 4, "End", ""]], [["L-Ctrl", 5, "LCtrl", ""], ["L-Win", 5, "LWin", ""], ["L-Alt", 5, "LAlt", ""], ["Space", 25, "Space", ""], ["Fn", 6, "Fn", "Fn"], ["R-Ctrl", 6, "RCtrl", ""], ["←", 4, "Left", ""], ["↓", 4, "Down", ""], ["→", 4, "Right", ""]]];
+
+  /* AULA F75 Tri-Mode (81 keys). */
+  const KB_ROWS_75_TRI = [[["Esc", 4, "Escape", ""], ["", 4, ""], ["F1", 4, "F1", ""], ["F2", 4, "F2", ""], ["F3", 4, "F3", ""], ["F4", 4, "F4", ""], ["", 2, ""], ["F5", 4, "F5", ""], ["F6", 4, "F6", ""], ["F7", 4, "F7", ""], ["F8", 4, "F8", ""], ["", 2, ""], ["F9", 4, "F9", ""], ["F10", 4, "F10", ""], ["F11", 4, "F11", ""], ["F12", 4, "F12", ""], ["", 4, ""]], [["`~", 4, "Grave", ""], ["1!", 4, "1", "F1"], ["2@", 4, "2", "F2"], ["3#", 4, "3", "F3"], ["$4", 4, "4", "F4"], ["5%", 4, "5", "F5"], ["6^", 4, "6", "F6"], ["7&", 4, "7", "F7"], ["8*", 4, "8", "F8"], ["9(", 4, "9", "F9"], ["0)", 4, "0", "F10"], ["-_", 4, "Minus", "F11"], ["=+", 4, "Equal", "F12"], ["Back", 8, "Backspace", ""], ["Del", 4, "Del", ""]], [["Tab", 6, "Tab", ""], ["Q", 4, "Q", ""], ["W", 4, "W", ""], ["E", 4, "E", ""], ["R", 4, "R", ""], ["T", 4, "T", ""], ["Y", 4, "Y", ""], ["U", 4, "U", ""], ["I", 4, "I", ""], ["O", 4, "O", ""], ["P", 4, "P", ""], ["{[", 4, "Lbr", ""], ["}]", 4, "Rbr", ""], ["\\|", 6, "Bsl", ""], ["PgUp", 4, "PgUp", ""]], [["Caps", 7, "Caps", ""], ["A", 4, "A", ""], ["S", 4, "S", ""], ["D", 4, "D", ""], ["F", 4, "F", ""], ["G", 4, "G", ""], ["H", 4, "H", ""], ["J", 4, "J", ""], ["K", 4, "K", ""], ["L", 4, "L", ""], [";:", 4, "Semi", ""], ["'\"", 4, "Quot", ""], ["Enter", 9, "Enter", ""], ["PgDn", 4, "PgDn", ""]], [["L-Shift", 9, "LShift", ""], ["Z", 4, "Z", ""], ["X", 4, "X", ""], ["C", 4, "C", ""], ["V", 4, "V", ""], ["B", 4, "B", ""], ["N", 4, "N", ""], ["M", 4, "M", ""], [",<", 4, "Comma", ""], [".>", 4, "Dot", ""], ["/?", 4, "Slash", ""], ["R-Shift", 7, "RShift", ""], ["↑", 4, "Up", ""], ["", 4, ""]], [["L-Ctrl", 4, "LCtrl", ""], ["L-Win", 4, "LWin", ""], ["L-Alt", 4, "LAlt", ""], ["Space", 24, "Space", ""], ["R-Alt", 4, "RAlt", ""], ["Menu", 4, "Menu", ""], ["R-Ctrl", 4, "RCtrl", ""], ["Fn", 4, "Fn", "Fn"], ["←", 4, "Left", ""], ["↓", 4, "Down", ""], ["→", 4, "Right", ""]]];
+
   /* Board layouts. The active one follows get_board().active.uiLayout (set by
      app.jsx through setLayout); KeyboardPanel re-renders on a change, and
-     window.AetherKeyboard.KB_ROWS always returns the ACTIVE rows. ALL_ROWS is
-     every layout's keys, for label lookups that must work on any board. */
+     window.AetherKeyboard.KB_ROWS always returns the ACTIVE rows (keys only,
+     no spacers). ALL_ROWS is every layout's keys, one entry per code (the first
+     wins), for label lookups that must work on any board. */
   const LAYOUTS = {
     "60": {
       rows: KB_ROWS,
@@ -34135,8 +34150,21 @@
     "68": {
       rows: KB_ROWS_68,
       cols: 64
+    },
+    "69-iso": {
+      rows: KB_ROWS_69_ISO,
+      cols: 64
+    },
+    "75": {
+      rows: KB_ROWS_75,
+      cols: 64
+    },
+    "75-tri": {
+      rows: KB_ROWS_75_TRI,
+      cols: 64
     }
   };
+  const keysOnly = rows => rows.map(row => row.filter(k => k[2]));
   let activeLayoutId = "60";
   const layoutSubs = new Set();
   const setLayout = id => {
@@ -34160,7 +34188,10 @@
     }, []);
     return LAYOUTS[activeLayoutId];
   };
-  const ALL_ROWS = [...KB_ROWS, ...KB_ROWS_68];
+  const ALL_ROWS = (() => {
+    const seen = new Set();
+    return keysOnly(Object.values(LAYOUTS).flatMap(l => l.rows)).map(row => row.filter(k => !seen.has(k[2]) && seen.add(k[2])));
+  })();
   const PILL_FALLBACK_CTX = React.createContext(null);
 
   /* Compute a fractional width string given units in 0.25u increments out of 60 cols. */
@@ -34176,6 +34207,8 @@
     units,
     code,
     fnLabel,
+    tall = false,
+    // spans into the row below (ISO Enter)
     layer = "default",
     // default | fn
     depth = 0,
@@ -34215,9 +34248,12 @@
     }
 
     // Two-line labels (e.g. "1!" -> shifted/unshifted stack)
-    const lines = label.length === 2 && !/^[a-zA-Z]+$/.test(label) && label !== "Fn" ? [label[0], label[1]] : null;
-    const displayLabel = layer === "fn" && fnLabel ? fnLabel : label;
-    const displayLines = layer === "fn" ? null : lines;
+    const lines = label.length === 2 && !/^[a-zA-Z]+$/.test(label) && !/^F\d$/.test(label) ? [label[0], label[1]] : null;
+
+    // Actuation keys carry a value and a mark, so the legend is one line at the
+    // top: a two-character key shows its digit, else its unshifted character.
+    const displayLabel = layer === "fn" && fnLabel ? fnLabel : mode === "actuation" && lines ? lines.find(c => /[0-9]/.test(c)) || lines[0] : label;
+    const displayLines = layer === "fn" || mode === "actuation" ? null : lines;
     return /*#__PURE__*/React.createElement("button", {
       onClick: onClick,
       onMouseDown: onMouseDown,
@@ -34230,6 +34266,11 @@
       },
       style: {
         gridColumn: `span ${units}`,
+        // two 46px rows plus the 3px gap; the margin keeps this row 46px
+        ...(tall ? {
+          height: 95,
+          marginBottom: -49
+        } : null),
         background: calibrated ? "linear-gradient(180deg, #10b98133, #10b98119)" : bg
       },
       "data-code": code,
@@ -34249,7 +34290,7 @@
     }), mode === "actuation" && actuationPoint > 0 && /*#__PURE__*/React.createElement("span", {
       "aria-hidden": true,
       "data-act-tick": true,
-      className: "absolute inset-x-0 h-[2px] pointer-events-none z-[5]",
+      className: "absolute right-0 w-1 h-[3px] pointer-events-none z-[5]",
       style: {
         bottom: tickPct(actuationPoint) + "%",
         background: actuated ? "#ffffff" : "var(--accent)",
@@ -34257,7 +34298,7 @@
         boxShadow: actuated ? "0 0 6px var(--accent-glow)" : "none"
       }
     }), /*#__PURE__*/React.createElement("div", {
-      className: "relative z-10 flex items-start justify-between"
+      className: `z-10 flex items-start justify-between ${mode === "actuation" ? "absolute top-1 left-1.5" : "relative"}`
     }, displayLines ? /*#__PURE__*/React.createElement("div", {
       className: "flex flex-col leading-[1.0]"
     }, /*#__PURE__*/React.createElement("span", {
@@ -34267,21 +34308,22 @@
     }, displayLines[0])) : /*#__PURE__*/React.createElement("span", {
       className: `text-[11px] font-medium tracking-wide
                             ${layer === "fn" && fnLabel ? "text-[var(--accent)]" : actuated ? "text-white" : "text-[var(--text)]"}`
-    }, displayLabel)), mode === "actuation" && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
+    }, displayLabel)), mode === "actuation" && /*#__PURE__*/React.createElement(React.Fragment, null, actuationPoint != null && /*#__PURE__*/React.createElement("span", {
       "aria-hidden": true,
+      "data-act-bar": true,
       className: "absolute left-1 right-1 bottom-[3px] h-[3px] rounded-sm pointer-events-none z-0",
       style: {
         background: `linear-gradient(90deg,
-                    hsl(${Math.max(0, 180 - actuationPoint * 45)} 80% 55%) 0%,
-                    hsl(${Math.max(0, 180 - actuationPoint * 45)} 80% 55%) ${Math.min(100, actuationPoint / 4 * 100)}%,
-                    rgba(255,255,255,0.06) ${Math.min(100, actuationPoint / 4 * 100)}%,
-                    rgba(255,255,255,0.06) 100%)`
+                      hsl(${Math.max(0, 180 - actuationPoint * 45)} 80% 55%) 0%,
+                      hsl(${Math.max(0, 180 - actuationPoint * 45)} 80% 55%) ${Math.min(100, actuationPoint / 4 * 100)}%,
+                      rgba(255,255,255,0.06) ${Math.min(100, actuationPoint / 4 * 100)}%,
+                      rgba(255,255,255,0.06) 100%)`
       }
     }), /*#__PURE__*/React.createElement("div", {
       className: "absolute bottom-[7px] inset-x-1 z-10 flex items-end justify-between"
     }, /*#__PURE__*/React.createElement("span", {
       className: "font-mono text-[10px] font-semibold text-[var(--text)] leading-none"
-    }, actuationPoint.toFixed(2)), (rtPress > 0 || rtRelease > 0) && /*#__PURE__*/React.createElement("div", {
+    }, actuationPoint == null ? "—" : actuationPoint.toFixed(2)), (rtPress > 0 || rtRelease > 0) && /*#__PURE__*/React.createElement("div", {
       className: "flex gap-1 leading-none"
     }, /*#__PURE__*/React.createElement("span", {
       className: "font-mono text-[8.5px] text-rose-300/90"
@@ -34293,7 +34335,7 @@
   }, (prev, next) => prev.code === next.code &&
   // A board-layout switch keeps the same code with a new width/label
   // (R-Shift is 11 cols on the 60 %, 7 on the 68): compare them too.
-  prev.units === next.units && prev.label === next.label && prev.fnLabel === next.fnLabel && prev.layer === next.layer && prev.depth === next.depth && prev.actuationPoint === next.actuationPoint && prev.rtPress === next.rtPress && prev.rtRelease === next.rtRelease && prev.selected === next.selected && prev.highlighted === next.highlighted && prev.mode === next.mode && prev.calibrating === next.calibrating && prev.calibrated === next.calibrated && prev.ledColor === next.ledColor);
+  prev.units === next.units && prev.label === next.label && prev.fnLabel === next.fnLabel && prev.tall === next.tall && prev.layer === next.layer && prev.depth === next.depth && prev.actuationPoint === next.actuationPoint && prev.rtPress === next.rtPress && prev.rtRelease === next.rtRelease && prev.selected === next.selected && prev.highlighted === next.highlighted && prev.mode === next.mode && prev.calibrating === next.calibrating && prev.calibrated === next.calibrated && prev.ledColor === next.ledColor);
 
   /* Top device pill: the active board's short name (desktop.jsx boardChipName
      over the board context), "WIN 60 HE" when either is unavailable. */
@@ -34411,7 +34453,14 @@
       style: {
         gridTemplateColumns: `repeat(${layout.cols}, minmax(0, 1fr))`
       }
-    }, row.map(([label, units, code, fnLabel]) => {
+    }, row.map(([label, units, code, fnLabel, tall], ki) => {
+      if (!code) return /*#__PURE__*/React.createElement("div", {
+        key: "gap" + ki,
+        "aria-hidden": true,
+        style: {
+          gridColumn: `span ${units}`
+        }
+      });
       const override = perKeyOverride?.[code] || {};
       return /*#__PURE__*/React.createElement(Key, {
         key: code,
@@ -34419,6 +34468,7 @@
         units: units,
         code: code,
         fnLabel: fnLabel,
+        tall: tall === "tall",
         layer: layer,
         depth: depths[code] || 0,
         actuationPoint: override.actuation ?? actuationPoint,
@@ -34463,7 +34513,7 @@
     setLayout,
     useLayout,
     get KB_ROWS() {
-      return LAYOUTS[activeLayoutId].rows;
+      return keysOnly(LAYOUTS[activeLayoutId].rows);
     },
     get layoutId() {
       return activeLayoutId;
@@ -37185,7 +37235,8 @@
     IMore = I.IMore,
     ILayers = I.ILayers,
     IActivity = I.IActivity,
-    IGrid = I.IGrid;
+    IGrid = I.IGrid,
+    IEdit = I.IEdit;
   const GRID = 8;
   const snap = v => Math.max(0, Math.round(v / GRID) * GRID);
 
@@ -37209,13 +37260,18 @@
     "aula-win68-he": "WIN 68 HE",
     "aula-win68he-max": "WIN 68 HE MAX"
   };
+  /* A board reached over cable or its 2.4 GHz dongle is two registry entries with one name: the chip says which
+     link is in use ("(wired)" / "(2.4GHz dongle)" in the registry name). */
   const boardChipName = board => {
     if (!board) return "WIN 60 HE"; // fail-open: today's string
     if (BOARD_CHIP_LABEL[board.slug]) return BOARD_CHIP_LABEL[board.slug];
     if (BOARD_CHIP_68[board.slug]) return BOARD_CHIP_68[board.slug];
-    return String(board.name || "").replace(/^aula\s+/i, "") // vendor prefix is noise here
+    const name = String(board.name || "");
+    const link = /2\.4\s*GHz|dongle/i.test(name) ? " · 2.4 GHz" : /\(wired\)/i.test(name) ? " · cable" : "";
+    const base = name.replace(/^aula\s+/i, "") // vendor prefix is noise here
     .replace(/\s*\([^)]*\)\s*/g, " ") // drop "(wired)" / "(2.4GHz dongle)"
-    .trim().toUpperCase() || "KEYBOARD";
+    .trim();
+    return base ? (base + link).toUpperCase() : "KEYBOARD";
   };
 
   /* ---- geometry persistence ---- */
@@ -37492,8 +37548,8 @@
   /* ============================================================
      TopBar — horizontal section tabs (Impact) + brand + connect cluster.
      Sections: dashboard (first = the landing tab), keymap, macros, lighting,
-     actuation, analytics, socd, gamepad, settings. (app.jsx filters this list
-     per board — "macros" and "analytics" are capability-gated.)
+     actuation, analytics, socd, gamepad, typing, settings. (app.jsx filters this
+     list per board — "macros" and "analytics" are capability-gated.)
      ============================================================ */
   const SECTION_DEFS = [{
     id: "dashboard",
@@ -37528,6 +37584,10 @@
     label: "Gamepad",
     icon: IZap
   }, {
+    id: "typing",
+    label: "Writing",
+    icon: IEdit
+  }, {
     id: "settings",
     label: "Settings",
     icon: ISettings
@@ -37543,7 +37603,8 @@
     setAutoConnect,
     onOpenSettings,
     zoom,
-    setZoom
+    setZoom,
+    renderPicker
   }) {
     const defs = sections || SECTION_DEFS;
     // Resolve the context NOW, not at file load: desktop.jsx is compiled
@@ -37551,6 +37612,16 @@
     // private, never-provided context and the chip always read "WIN 60 HE".
     const bctx = React.useContext(window.AetherBoard && window.AetherBoard.BoardContext || BOARD_CTX);
     const chipName = boardChipName(bctx && bctx.board);
+    const statusChip = /*#__PURE__*/React.createElement("div", {
+      className: `topbar-status${connected ? " linked" : ""}`
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "topbar-dot"
+    }), /*#__PURE__*/React.createElement("span", {
+      className: "font-title",
+      title: bctx && bctx.board && bctx.board.vidPid || ""
+    }, chipName), /*#__PURE__*/React.createElement("span", {
+      className: "topbar-state"
+    }, connected ? "Linked" : "Offline"));
     return /*#__PURE__*/React.createElement("header", {
       className: "topbar"
     }, /*#__PURE__*/React.createElement("div", {
@@ -37579,16 +37650,11 @@
       }), /*#__PURE__*/React.createElement("span", null, s.label));
     })), /*#__PURE__*/React.createElement("div", {
       className: "topbar-right"
-    }, /*#__PURE__*/React.createElement("div", {
-      className: `topbar-status${connected ? " linked" : ""}`
-    }, /*#__PURE__*/React.createElement("span", {
-      className: "topbar-dot"
-    }), /*#__PURE__*/React.createElement("span", {
-      className: "font-title",
-      title: bctx && bctx.board && bctx.board.vidPid || ""
-    }, chipName), /*#__PURE__*/React.createElement("span", {
-      className: "topbar-state"
-    }, connected ? "Linked" : "Offline")), /*#__PURE__*/React.createElement("label", {
+    }, renderPicker ? renderPicker({
+      label: chipName,
+      connected,
+      fallback: statusChip
+    }) : statusChip, /*#__PURE__*/React.createElement("label", {
       className: "topbar-auto",
       title: "Connect automatically on launch"
     }, /*#__PURE__*/React.createElement("span", {
@@ -37738,8 +37804,8 @@
       setBusy(true);
       try {
         const r = await applyActuation();
-        // Confirm only a write the board took (failures surface as a notice).
-        if (r && r.ok) flash(`Wrote ${mm.toFixed(2)}mm to ${n} key${n === 1 ? "" : "s"}${rt}`);
+        // Confirm only a write the board read back (failures surface as a notice).
+        if (r && r.ok && r.confirmed) flash(`Wrote ${mm.toFixed(2)}mm to ${n} key${n === 1 ? "" : "s"}${rt}`);
       } finally {
         setBusy(false);
       }
@@ -38160,7 +38226,6 @@
       perKeyActuation,
       perKeyTrigger,
       liveDepths,
-      actuation,
       calibrating,
       calibratedKeys,
       connected,
@@ -38218,7 +38283,7 @@
       className: "text-[var(--accent)]/90"
     }, "live travel"), travelTest ? "" : " (Travel Test off)", " · ", /*#__PURE__*/React.createElement("span", {
       className: "text-[var(--text)]/80"
-    }, "line = actuation point")), /*#__PURE__*/React.createElement("span", {
+    }, "right-edge line = actuation point")), /*#__PURE__*/React.createElement("span", {
       className: "flex items-center gap-2"
     }, !connected ? "offline: values are not from the board" : known ? `${known} keys read from the board` : "not read yet", /*#__PURE__*/React.createElement("button", {
       onClick: reread,
@@ -38229,9 +38294,10 @@
       layer: "default",
       selectedKeys,
       setSelectedKeys,
-      // Fallbacks for keys the board has not reported yet: the slider's
-      // point, and no RT (never a made-up pair).
-      actuationPoint: actuation,
+      // Keys the board has not reported yet are unknown: a dash and no RT.
+      // Never the slider's value, which made moving it look like every key
+      // had been rewritten.
+      actuationPoint: null,
       rtPress: 0,
       rtRelease: 0,
       perKeyOverride,
@@ -38245,14 +38311,13 @@
 
   /* ---- default placement ----
      Geometry persists per widget in localStorage and is written the first time
-     a widget mounts, so every user who has opened this tab has entries for the
-     five older widgets. Two cases:
-       * none saved, or every saved entry is still exactly its old default
-         (never moved/resized/minimized): use the new arrangement, keyboard on
-         top and the controls below it. The pristine old entries are dropped so
-         the shifted defaults apply (nothing the user chose is lost).
-       * anything customised: keep every saved entry as it is and put the
-         keyboard under the lowest widget, so it overlaps nothing. */
+     a widget mounts, so every user who has opened this tab has saved entries.
+       * none saved, or every saved entry is still exactly a default this app
+         shipped (never moved/resized/minimized): use NEW_DEFAULTS below the
+         keyboard. The untouched entries are dropped so they apply (nothing the
+         user chose is lost).
+       * anything customised: keep every saved entry as it is; if the keyboard
+         widget was never placed, put it under the lowest widget. */
   const OLD_DEFAULTS = {
     travel: {
       x: 40,
@@ -38285,6 +38350,22 @@
       h: 360
     }
   };
+  // OLD_DEFAULTS overlapped Switch and Calibration; these do not.
+  const NEW_DEFAULTS = {
+    ...OLD_DEFAULTS,
+    poll: {
+      x: 40,
+      y: 488,
+      w: 300,
+      h: 300
+    },
+    calib: {
+      x: 356,
+      y: 488,
+      w: 364,
+      h: 360
+    }
+  };
   const KB_H = 440,
     KB_GAP = 20;
   const KB_TOP = {
@@ -38297,48 +38378,47 @@
     ...d,
     y: d.y + KB_H + KB_GAP
   });
+  const shiftAll = set => Object.fromEntries(Object.entries(set).map(([id, d]) => [id, shifted(d)]));
+  // True when a saved entry is exactly `d`: never moved, resized or minimized.
+  const isAt = (g, d) => {
+    const p = g && g.pos || {},
+      s = g && g.size || {};
+    return !!g && !g.minimized && p.x === d.x && p.y === d.y && s.w === d.w && s.h === d.h;
+  };
   const planLayout = storage => {
     const geoKey = id => `aether-wgt:actuation:${id}`;
     const saved = {};
-    let customised = false;
+    const fresh = {
+      defaults: shiftAll(NEW_DEFAULTS),
+      keyboard: KB_TOP,
+      migrated: false
+    };
+    let kb = null;
     try {
-      if (!storage || storage.getItem(geoKey("keyboard"))) {
-        return {
-          defaults: OLD_DEFAULTS,
-          keyboard: KB_TOP,
-          migrated: false
-        }; // keyboard already placed
-      }
-      Object.entries(OLD_DEFAULTS).forEach(([id, d]) => {
+      if (!storage) return fresh;
+      const rawKb = storage.getItem(geoKey("keyboard"));
+      if (rawKb) kb = JSON.parse(rawKb);
+      Object.keys(OLD_DEFAULTS).forEach(id => {
         const raw = storage.getItem(geoKey(id));
-        if (!raw) return;
-        const g = JSON.parse(raw);
-        saved[id] = g;
-        const p = g && g.pos || {},
-          s = g && g.size || {};
-        if (g && (g.minimized || p.x !== d.x || p.y !== d.y || s.w !== d.w || s.h !== d.h)) customised = true;
+        if (raw) saved[id] = JSON.parse(raw);
       });
     } catch {
-      return {
-        defaults: OLD_DEFAULTS,
-        keyboard: KB_TOP,
-        migrated: false
-      };
+      return fresh;
     }
-    if (!customised) {
+    // Where an untouched entry sits: below the keyboard if it was already
+    // placed, at the pre-keyboard position otherwise.
+    const shipped = kb ? [shiftAll(OLD_DEFAULTS), shiftAll(NEW_DEFAULTS)] : [OLD_DEFAULTS];
+    const untouched = (!kb || isAt(kb, KB_TOP)) && shipped.some(set => Object.entries(saved).every(([id, g]) => isAt(g, set[id])));
+    if (untouched) {
       try {
         Object.keys(saved).forEach(id => storage.removeItem(geoKey(id)));
       } catch {}
-      const defaults = {};
-      Object.entries(OLD_DEFAULTS).forEach(([id, d]) => {
-        defaults[id] = shifted(d);
-      });
       return {
-        defaults,
-        keyboard: KB_TOP,
+        ...fresh,
         migrated: Object.keys(saved).length > 0
       };
     }
+    if (kb) return fresh; // saved entries win over these defaults
     let bottom = 0;
     Object.entries(OLD_DEFAULTS).forEach(([id, d]) => {
       const g = saved[id];
@@ -38917,11 +38997,16 @@
     emit();
     try {
       const r = await ctx.applyTuneSuggestion(s);
-      if (r && r.ok) {
+      if (r && r.ok && r.confirmed) {
         store.lastApplied = {
           s
         };
         setStatus("ok", `${s.label}: ${s.suggested_mm.toFixed(2)} mm written and read back`);
+      } else if (r && r.ok) {
+        store.lastApplied = {
+          s
+        }; // it may have landed: keep Undo
+        setStatus("bad", `${s.label}: sent, but not confirmed by the keyboard`);
       } else {
         setStatus("bad", `Not applied: ${r && r.error || "no reply"}`);
       }
@@ -38942,9 +39027,11 @@
     emit();
     try {
       const r = await ctx.applyTuneSuggestion(back);
-      if (r && r.ok) {
+      if (r && r.ok && r.confirmed) {
         store.lastApplied = null;
         setStatus("ok", `${last.s.label}: back to ${last.s.current_mm.toFixed(2)} mm`);
+      } else if (r && r.ok) {
+        setStatus("bad", `${last.s.label}: sent, but not confirmed by the keyboard`);
       } else {
         setStatus("bad", `Undo failed: ${r && r.error || "no reply"}`);
       }
@@ -39440,7 +39527,7 @@
       selectedKeys: focus,
       setSelectedKeys: setFocus,
       ledMap: mode === "heatmap" && An ? An.heatLedMap(keys) : null,
-      actuationPoint: typeof ctx.actuation === "number" ? ctx.actuation : 1.70,
+      actuationPoint: null,
       rtPress: 0,
       rtRelease: 0,
       perKeyOverride: mode === "heatmap" ? null : override,
@@ -40071,7 +40158,8 @@
      per-key device-color/actuation styling stays byte-identical, untouched here.
      ============================================================ */
   const {
-    useState
+    useState,
+    useRef
   } = React;
   const S = window.AetherSections || {};
   const {
@@ -40156,22 +40244,39 @@
       resetRemapSelected
     } = ctx;
     const [picked, setPicked] = useState(null);
-    const [flash, setFlash] = useState(null);
-    const showFlash = kind => {
-      setFlash(kind);
-      setTimeout(() => setFlash(null), 1400);
+    const [flash, setFlash] = useState(null); // { ok, text }
+    const [busy, setBusy] = useState(false);
+    const flashTimer = useRef(null);
+    const showFlash = (ok, text) => {
+      clearTimeout(flashTimer.current);
+      setFlash({
+        ok,
+        text
+      });
+      flashTimer.current = setTimeout(() => setFlash(null), ok ? 1400 : 6000);
     };
     const selectedCount = selectedKeys ? selectedKeys.size : 0;
     const curLabel = selectedKey || (selectedCount ? `${selectedCount} keys` : "None");
-    const doApply = () => {
-      if (!picked || !selectedCount || !remapSelected) return;
-      remapSelected(picked);
-      showFlash("applied");
+
+    // Success is only shown for an ok reply from the backend.
+    const doApply = async () => {
+      if (busy || !picked || !selectedCount || !remapSelected) return;
+      const n = selectedCount,
+        to = picked;
+      setBusy(true);
+      const r = await remapSelected(to);
+      setBusy(false);
+      if (r && r.ok) showFlash(true, `✓ Remapped ${n} key${n > 1 ? "s" : ""} → ${to}`);else showFlash(false, `Not remapped: ${r && r.error || "no reply"}`);
     };
-    const doReset = () => {
-      if (resetRemapSelected) resetRemapSelected();
-      setPicked(null);
-      showFlash("reset");
+    const doReset = async () => {
+      if (busy || !resetRemapSelected) return;
+      setBusy(true);
+      const r = await resetRemapSelected();
+      setBusy(false);
+      if (r && r.ok) {
+        setPicked(null);
+        showFlash(true, "↩ Restored default mapping");
+      } else showFlash(false, `Default not restored: ${r && r.error || "no reply"}`);
     };
     return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("ol", {
       className: "text-[12px] text-[var(--text-dim)] leading-relaxed space-y-2 mb-4 font-mono"
@@ -40199,21 +40304,21 @@
       className: "flex gap-2 mb-2"
     }, /*#__PURE__*/React.createElement("button", {
       onClick: doReset,
+      disabled: busy,
       className: "flex-1 h-9 rounded-md border border-[var(--line)] bg-white/[0.02] text-[var(--text-dim)] font-display text-[11px] uppercase tracking-[0.18em] hover:border-[color-mix(in_srgb,var(--accent)_30%,transparent)]"
     }, "Default"), /*#__PURE__*/React.createElement("button", {
-      disabled: !picked || !selectedCount,
+      disabled: busy || !picked || !selectedCount,
       onClick: doApply,
       className: `flex-1 h-9 rounded-md border font-display text-[11px] uppercase tracking-[0.18em] transition-all
                       ${!picked || !selectedCount ? "border-[var(--line)] bg-white/[0.02] text-[var(--text-faint)] cursor-not-allowed" : "border-[var(--accent)]/50 bg-[var(--accent)]/15 text-[var(--accent)] hover:bg-[var(--accent)]/25 shadow-[0_0_12px_var(--accent-glow)]"}`
     }, "Apply")), /*#__PURE__*/React.createElement("div", {
-      className: "h-5 mb-3 text-[11px] font-mono tracking-[0.14em]"
-    }, !selectedCount && /*#__PURE__*/React.createElement("span", {
+      className: "min-h-[20px] mb-3 text-[11px] font-mono tracking-[0.14em]",
+      role: "status"
+    }, !selectedCount && !flash && /*#__PURE__*/React.createElement("span", {
       className: "text-amber-400/80"
-    }, "Select a key on the Key Grid first."), flash === "applied" && /*#__PURE__*/React.createElement("span", {
-      className: "text-[var(--accent)]"
-    }, "\u2713 Remapped ", selectedCount, " key", selectedCount > 1 ? "s" : "", " \u2192 ", picked), flash === "reset" && /*#__PURE__*/React.createElement("span", {
-      className: "text-[var(--text-dim)]"
-    }, "\u21A9 Restored default mapping")), /*#__PURE__*/React.createElement("div", {
+    }, "Select a key on the Key Grid first."), flash && /*#__PURE__*/React.createElement("span", {
+      className: flash.ok ? "text-[var(--accent)]" : "text-rose-300"
+    }, flash.text)), /*#__PURE__*/React.createElement("div", {
       className: "flex flex-col gap-4"
     }, /*#__PURE__*/React.createElement(KeyGrid, {
       title: "Basic Keys",
@@ -40533,16 +40638,23 @@
       const extra = bl.modes.filter(m => !known.has(m.id)).map(m => ({
         id: m.id,
         label: m.name || m.id,
-        icon: DATA_MODE_ICONS[m.id] || "▣"
+        icon: DATA_MODE_ICONS[m.id] || "▣",
+        nameUnverified: !!m.nameUnverified
       }));
-      return extra.length ? LIGHT_MODES.concat(extra) : LIGHT_MODES;
+      const unsure = new Set(bl.modes.filter(m => m.nameUnverified).map(m => m.id));
+      const grid = LIGHT_MODES.map(m => unsure.has(m.id) ? {
+        ...m,
+        nameUnverified: true
+      } : m);
+      return extra.length || unsure.size ? grid.concat(extra) : LIGHT_MODES;
     }
     return bl.modes.map(m => {
       const legacy = LIGHT_MODES.find(x => x.id === m.id);
       return {
         id: m.id,
         label: m.name || legacy && legacy.label || m.id,
-        icon: DATA_MODE_ICONS[m.id] || legacy && legacy.icon || "▣"
+        icon: DATA_MODE_ICONS[m.id] || legacy && legacy.icon || "▣",
+        nameUnverified: !!m.nameUnverified
       };
     });
   };
@@ -40745,6 +40857,7 @@
   const previewSimColor = (bl, s, idx) => {
     const colors = s.colors || [];
     if (s.pattern === "static") return colors[0];
+    if (s.pattern === "custom") return s.bgColor; // only painted keys are lit
     const rule = modeRuleFor(bl, s.pattern);
     const legacyId = LIGHT_MODES.some(m => m.id === s.pattern);
     if (rule && s.pattern !== "custom" && (!legacyId || bl.hostEngine === false)) {
@@ -40836,6 +40949,10 @@
     return "static";
   };
 
+  /* Effect-colour slots, for the palette and for each zone. The default palette has six, and the host effects
+     use every one, so the limit must not be lower than that. The engine takes any number of colours per zone. */
+  const MAX_COLORS = 6;
+
   /* ===== Effect zones panel (custom mode) — verbatim behavior from sections.jsx.
      `degraded` (Set|null): press-reactive mode ids to mark ≈ on fps-capped boards —
      same marker idiom as the Mode Picker grid, whose footnote explains it. Null on
@@ -40911,7 +41028,7 @@
       colors: z.colors.filter((_, j) => j !== i)
     }),
     className: "absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-slate-900 ring-1 ring-white/20 text-[var(--text-dim)] hover:text-rose-300 grid place-items-center text-[9px]"
-  }, "\u2715"))), (z.colors || []).length < 4 && /*#__PURE__*/React.createElement("button", {
+  }, "\u2715"))), (z.colors || []).length < MAX_COLORS && /*#__PURE__*/React.createElement("button", {
     onClick: () => onUpdate(z.id, {
       colors: [...(z.colors || []), "#ffffff"]
     }),
@@ -41195,8 +41312,14 @@
         className: "text-[12px]"
       }, m.icon), " ", m.label, degraded && /*#__PURE__*/React.createElement("span", {
         className: "font-mono text-[9px] opacity-70"
-      }, "\u2248"));
-    })), musicNote && /*#__PURE__*/React.createElement("div", {
+      }, "\u2248"), m.nameUnverified && /*#__PURE__*/React.createElement("span", {
+        "data-unverified": true,
+        className: "font-mono text-[9px] opacity-70"
+      }, "*"));
+    })), modeGrid.some(m => m.nameUnverified) && /*#__PURE__*/React.createElement("div", {
+      "data-unverified-note": true,
+      className: "mt-2 font-mono text-[10px] text-[var(--text-faint)] leading-relaxed"
+    }, "* Effect name read from the vendor driver's source, not checked on a keyboard."), musicNote && /*#__PURE__*/React.createElement("div", {
       "data-music-note": true,
       className: "mt-2 font-mono text-[10px] text-[var(--text-faint)] leading-relaxed"
     }, musicNote), firmwareOnly && /*#__PURE__*/React.createElement("div", {
@@ -41326,8 +41449,8 @@
       setColors(p);
     };
     const addSlot = () => {
-      if (palette.length >= 4) return;
-      const seeds = ["#663390", "#009fa6", "#a62848", "#a66e14"];
+      if (palette.length >= MAX_COLORS) return;
+      const seeds = ["#663390", "#009fa6", "#a62848", "#a66e14", "#2f6fed", "#3ca65a"];
       const next = seeds[palette.length] || "#a6a6a6";
       setColors([...palette, next]);
       setActiveSlot(palette.length);
@@ -41346,7 +41469,7 @@
       className: "flex items-baseline justify-between mb-2"
     }, /*#__PURE__*/React.createElement("span", {
       className: "font-display text-[11px] uppercase tracking-[0.22em] text-[var(--text-dim)]"
-    }, "Effect colors \xB7 ", palette.length, "/4"), /*#__PURE__*/React.createElement("div", {
+    }, "Effect colors \xB7 ", palette.length, "/", Math.max(MAX_COLORS, palette.length)), /*#__PURE__*/React.createElement("div", {
       className: "flex items-center gap-3"
     }, palette.length > 0 && /*#__PURE__*/React.createElement("button", {
       onClick: () => setColors([]),
@@ -41387,7 +41510,7 @@
         title: "Remove",
         className: "absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-slate-900 ring-1 ring-white/20 text-slate-300 hover:text-rose-300 grid place-items-center text-[10px] opacity-0 group-hover:opacity-100 transition-opacity"
       }, "\u2715"));
-    }), palette.length < 4 && /*#__PURE__*/React.createElement("button", {
+    }), palette.length < MAX_COLORS && /*#__PURE__*/React.createElement("button", {
       onClick: addSlot,
       className: "flex-1 min-w-0 h-16 rounded-2xl border-2 border-dashed border-[var(--line)] bg-white/[0.02] text-[var(--text-dim)] hover:border-[color-mix(in_srgb,var(--accent)_30%,transparent)] hover:bg-white/[0.04] hover:text-white grid place-items-center transition-all"
     }, /*#__PURE__*/React.createElement("span", {
@@ -43070,6 +43193,114 @@
     }, err));
   }
 
+  /* ===== Original keyboard state widget =====
+     Aether saves the keyboard's own state automatically right before it first
+     changes the board (key layers, macros, actuation, colours). This card shows
+     that and restores it, or undoes the last restore. Bridge: backup_status() /
+     restore_original(true) / undo_restore_original(true); both restores need the
+     boolean true. Renders nothing without the bridge or on boards that cannot
+     take a snapshot. Only the strings below are ever shown. */
+  const origDate = ms => {
+    const d = new Date(Number(ms));
+    return isNaN(d.getTime()) ? "" : d.toLocaleDateString();
+  };
+  function OriginalStateWidget() {
+    const [st, setSt] = useState(null);
+    const [busy, setBusy] = useState(false);
+    const [confirm, setConfirm] = useState(""); // "" | "restore" | "undo"
+    const [res, setRes] = useState(null);
+    const [err, setErr] = useState("");
+    const alive = useRef(true);
+    const refresh = () => {
+      const api = window.pywebview?.api;
+      if (!api || !api.backup_status) return;
+      api.backup_status().then(r => {
+        if (alive.current && r && r.ok) setSt(r);
+      }).catch(() => {});
+    };
+    useEffect(() => {
+      alive.current = true;
+      refresh();
+      const id = setInterval(refresh, 5000);
+      return () => {
+        alive.current = false;
+        clearInterval(id);
+      };
+    }, []);
+    useEffect(() => {
+      if (!confirm) return undefined;
+      const id = setTimeout(() => setConfirm(""), 4000);
+      return () => clearTimeout(id);
+    }, [confirm]);
+    const run = async kind => {
+      if (confirm !== kind) {
+        setConfirm(kind);
+        return;
+      }
+      setConfirm("");
+      setErr("");
+      setRes(null);
+      setBusy(true);
+      const api = window.pywebview?.api;
+      const fn = kind === "restore" ? api?.restore_original : api?.undo_restore_original;
+      if (!fn) {
+        setBusy(false);
+        return;
+      }
+      try {
+        const r = await fn.call(api, true);
+        setRes(r || null);
+        if (!(r && r.ok) && !(r && Array.isArray(r.failed) && r.failed.length)) {
+          setErr(r && r.error || "failed");
+        }
+      } catch (e) {
+        setErr(String(e));
+      }
+      setBusy(false);
+      refresh();
+    };
+    if (!window.pywebview?.api?.backup_status) return null;
+    if (!st || !st.supported) return null;
+    const o = st.original;
+    const safety = Array.isArray(st.safety) ? st.safety : [];
+    const btn = "px-2.5 h-8 rounded-md border bg-white/[0.02] font-display text-[10.5px] uppercase tracking-[0.16em] disabled:opacity-40 disabled:cursor-not-allowed";
+    const idle = "border-[var(--line)] text-[var(--text-dim)] hover:border-rose-400/40 hover:text-rose-300";
+    const armed = "border-rose-400/50 text-rose-300";
+    const failed = res && Array.isArray(res.failed) ? res.failed : [];
+    const notCovered = res && Array.isArray(res.notRestorable) ? res.notRestorable : [];
+    const restoredN = res && Array.isArray(res.restored) ? res.restored.length : 0;
+    const macros = o ? Number(o.macros) || 0 : 0;
+    return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      className: "font-display text-[11px] uppercase tracking-[0.18em] text-[var(--text-dim)] mb-3"
+    }, "Original keyboard state"), o ? /*#__PURE__*/React.createElement("div", {
+      className: "font-mono text-[10px] text-[var(--text-faint)] leading-relaxed"
+    }, `Saved ${origDate(o.created)}, ${macros} macro${macros === 1 ? "" : "s"}`) : st.damaged ? /*#__PURE__*/React.createElement("div", {
+      className: "font-mono text-[10px] text-rose-300/90 leading-relaxed"
+    }, String(st.damaged)) : /*#__PURE__*/React.createElement("div", {
+      className: "font-mono text-[10px] text-[var(--text-faint)] leading-relaxed"
+    }, "Not saved yet: it is taken automatically right before Aether first changes this keyboard", st.pending ? `. ${String(st.pending)}` : ""), /*#__PURE__*/React.createElement("div", {
+      className: "mt-3 flex flex-wrap gap-2"
+    }, /*#__PURE__*/React.createElement("button", {
+      onClick: () => run("restore"),
+      disabled: busy || !st.connected || !o,
+      className: `${btn} ${confirm === "restore" ? armed : idle}`
+    }, busy ? "Restoring..." : confirm === "restore" ? "Click again to confirm: this rewrites key layers, macros, actuation and colours" : "Restore original state"), safety.length > 0 && /*#__PURE__*/React.createElement("button", {
+      onClick: () => run("undo"),
+      disabled: busy || !st.connected,
+      className: `${btn} ${confirm === "undo" ? armed : idle}`
+    }, busy ? "Restoring..." : confirm === "undo" ? "Click again to confirm: this rewrites key layers, macros, actuation and colours" : "Undo last restore")), res && res.ok && /*#__PURE__*/React.createElement("div", {
+      className: "mt-2 font-mono text-[10px] text-[var(--text-dim)] leading-relaxed"
+    }, `Restored ${restoredN} table${restoredN === 1 ? "" : "s"}`), failed.length > 0 && /*#__PURE__*/React.createElement("div", {
+      className: "mt-2 font-mono text-[10px] text-rose-300/90 leading-relaxed"
+    }, failed.map((f, i) => /*#__PURE__*/React.createElement("div", {
+      key: i
+    }, `${String(f && f.table)}: ${String(f && f.reason)}`)), res && res.error && /*#__PURE__*/React.createElement("div", null, String(res.error))), err && /*#__PURE__*/React.createElement("div", {
+      className: "mt-2 font-mono text-[10px] text-rose-300/90"
+    }, err), notCovered.length > 0 && /*#__PURE__*/React.createElement("div", {
+      className: "mt-3 font-mono text-[10px] text-[var(--text-faint)] leading-relaxed"
+    }, `Not covered: ${notCovered.map(String).join(", ")}`));
+  }
+
   /* ===== Games widget =====
      Discord-style game detection (games.py). Every 3 s Aether checks which
      programs run, matches them against Discord's public game list (downloaded,
@@ -43587,6 +43818,20 @@
     },
     render: StatsWidget
   }, {
+    id: "original",
+    title: "Original keyboard state",
+    default: {
+      x: 40,
+      y: 692,
+      w: 380,
+      h: 280
+    },
+    min: {
+      w: 300,
+      h: 200
+    },
+    render: OriginalStateWidget
+  }, {
     id: "games",
     title: "Games",
     default: {
@@ -43992,6 +44237,474 @@
     },
     render: boardAware(ActivePairsWidget, "AdvancedKeyBindings")
   }];
+})();
+</script>
+<script data-mod="ws_typing">
+(() => {
+  /* ============================================================
+     Writing workspace (internal id "typing"): one switch, a moving example of
+     what it does, and the settings behind "Options".
+     ONE composed page: a single centred column, so nothing can overlap.
+     app.jsx renders it instead of a widget desktop.
+     Exports window.AetherWorkspaces.TYPING_PAGE.
+  
+     Writing mode is a system-wide keyboard hook plus a calm keyboard, and it does
+     not depend on this page: the page only reads typing_status() (every 2 s while
+     mounted) and calls typing_set() from user actions (a click, or the end of a
+     slider drag / key press), never from an effect or on leaving the page.
+     No typed text ever reaches it, and it has no typing area.
+     ============================================================ */
+  const {
+    useState,
+    useEffect,
+    useRef
+  } = React;
+  const POLL_MS = 2000;
+  const STEP_MM = 0.1;
+  const CHOICES = [{
+    id: "ghost",
+    label: "Automatically"
+  }, {
+    id: "tab",
+    label: "When I press Tab"
+  }];
+
+  /* The example: one word being finished, as it happens in any program. */
+  const DEMO = {
+    before: "See you ",
+    typed: "tomor",
+    rest: "row"
+  };
+  const DEMO_STEPS = ["Type", "Pause", "Press Tab"];
+  const DEMO_LETTER_MS = 170;
+  const DEMO_HOLD_MS = [0, 1500, 2000]; // how long the pause and the kept word stay (typing: per letter)
+
+  /* The one line under the title: what it is while off, how to turn it off while on, or what is wrong. */
+  function statusLine(st, noBridge, problem, toggle) {
+    if (noBridge || st && st.supported === false) return {
+      text: "Needs the Windows build of Aether.",
+      tone: "dim"
+    };
+    if (!st) return {
+      text: "Checking…",
+      tone: "dim"
+    };
+    if (st.enabled && st.gamePaused) return {
+      text: "Paused while you play",
+      tone: "warn"
+    };
+    if (problem) return {
+      text: problem,
+      tone: "bad"
+    };
+    if (st.enabled) return {
+      text: toggle ? `On. ${toggle} turns it off.` : "On",
+      tone: "good"
+    };
+    return {
+      text: toggle ? `Off. ${toggle} turns it on.` : "Off",
+      tone: "dim"
+    };
+  }
+  const TONES = {
+    good: "text-[var(--accent)]",
+    warn: "text-amber-300/90",
+    bad: "text-rose-300",
+    dim: "text-[var(--text-dim)]"
+  };
+
+  /* Visible keyboard focus and reduced motion, for this page only. */
+  const PAGE_CSS = `
+[data-typing] button:focus-visible, [data-typing] input:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+[data-typing] .w-switch, [data-typing] .w-switch > span { transition: background-color .18s, left .18s, border-color .18s; }
+@media (prefers-reduced-motion: reduce) {
+  [data-typing] *, [data-typing] .w-switch, [data-typing] .w-switch > span { transition: none !important; animation: none !important; }
+}`;
+
+  /* A real switch. `working` shows it has heard the click while the answer is on its way. */
+  const Switch = ({
+    on,
+    onClick,
+    label,
+    disabled,
+    working,
+    large
+  }) => /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    role: "switch",
+    "aria-checked": !!on,
+    "aria-label": label,
+    "aria-busy": !!working,
+    disabled: disabled,
+    onClick: onClick,
+    className: `w-switch relative rounded-full border shrink-0 disabled:opacity-40 disabled:cursor-not-allowed
+                ${large ? "w-[68px] h-9" : "w-12 h-6"} ${working ? "opacity-70" : ""}
+                ${on ? "bg-[var(--accent)]/30 border-[var(--accent)]/60" : "bg-[rgba(5,11,14,0.5)] border-[var(--line)]"}`
+  }, /*#__PURE__*/React.createElement("span", {
+    className: `absolute top-0.5 rounded-full
+                      ${on ? "bg-[var(--accent)] shadow-[0_0_10px_var(--accent-glow)]" : "bg-[var(--text-faint)]"}`,
+    style: {
+      width: large ? 28 : 18,
+      height: large ? 28 : 18,
+      left: on ? large ? 36 : 26 : 2
+    }
+  }));
+
+  /* One row: label and a short caption on the left, its control on the right. */
+  const Row = ({
+    label,
+    caption,
+    children,
+    id
+  }) => /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center justify-between gap-4 py-3.5 border-t border-[var(--line)] first:border-t-0",
+    "data-row": id
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "min-w-0"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "font-display text-[15px] text-[var(--text)]"
+  }, label), caption && /*#__PURE__*/React.createElement("div", {
+    className: "font-mono text-[12px] text-[var(--text-dim)] mt-0.5"
+  }, caption)), children);
+
+  /* The moving example. It only draws: no bridge, no settings. With reduced motion it does not move: all three
+     steps are shown at once, one line each. */
+  function Demo({
+    auto
+  }) {
+    const still = useRef(!!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+    const [at, setAt] = useState({
+      step: 0,
+      n: 0
+    });
+    useEffect(() => {
+      if (still.current) return undefined;
+      const wait = at.step === 0 ? DEMO_LETTER_MS : DEMO_HOLD_MS[at.step];
+      const id = setTimeout(() => setAt(a => {
+        if (a.step === 0 && a.n < DEMO.typed.length) return {
+          step: 0,
+          n: a.n + 1
+        };
+        return a.step === 2 ? {
+          step: 0,
+          n: 0
+        } : {
+          step: a.step + 1,
+          n: DEMO.typed.length
+        };
+      }), wait);
+      return () => clearTimeout(id);
+    }, [at]);
+    const label = auto ? "Example: type tomor and pause. Aether suggests tomorrow. Press Tab to keep it." : "Example: type tomor and pause. Press Tab and Aether finishes tomorrow.";
+    const caret = /*#__PURE__*/React.createElement("span", {
+      className: "inline-block w-[2px] h-[1em] align-[-0.15em] ml-px bg-[var(--accent)]"
+    });
+    const text = (step, n) => {
+      const offered = step === 1 && auto;
+      return /*#__PURE__*/React.createElement(React.Fragment, null, DEMO.before, DEMO.typed.slice(0, n), offered && /*#__PURE__*/React.createElement("span", {
+        "data-offer": true,
+        className: "rounded-sm bg-[var(--accent)]/35"
+      }, DEMO.rest), step === 2 && DEMO.rest, !offered && caret);
+    };
+    const field = "rounded-lg border border-[var(--line)] bg-[rgba(5,11,14,0.55)] font-mono text-[var(--text)] whitespace-pre";
+    const chip = "rounded-md border px-4 py-2 font-display text-[15px] text-center";
+    if (still.current) {
+      return /*#__PURE__*/React.createElement("figure", {
+        className: "glass px-6 py-5 m-0 grid grid-cols-[120px_minmax(0,1fr)] items-center gap-x-4 gap-y-2.5",
+        role: "img",
+        "aria-label": label,
+        "data-demo": "still"
+      }, DEMO_STEPS.map((name, i) => /*#__PURE__*/React.createElement(React.Fragment, {
+        key: name
+      }, /*#__PURE__*/React.createElement("span", {
+        "aria-hidden": true,
+        className: `${chip} border-[var(--accent)]/50 bg-[var(--accent)]/15 text-[var(--text)]`
+      }, name), /*#__PURE__*/React.createElement("div", {
+        "aria-hidden": true,
+        className: `${field} px-4 py-2 text-[19px]`
+      }, text(i, DEMO.typed.length)))));
+    }
+    return /*#__PURE__*/React.createElement("figure", {
+      className: "glass px-6 py-6 flex flex-col items-center gap-5 m-0",
+      role: "img",
+      "aria-label": label,
+      "data-demo": "moving"
+    }, /*#__PURE__*/React.createElement("div", {
+      "aria-hidden": true,
+      className: `${field} w-full px-5 py-4 text-[24px]`
+    }, text(at.step, at.n)), /*#__PURE__*/React.createElement("div", {
+      "aria-hidden": true,
+      className: "flex items-center gap-3"
+    }, DEMO_STEPS.map((name, i) => /*#__PURE__*/React.createElement(React.Fragment, {
+      key: name
+    }, i > 0 && /*#__PURE__*/React.createElement("span", {
+      className: "text-[var(--text-dim)]"
+    }, "\u2192"), /*#__PURE__*/React.createElement("span", {
+      className: `${chip} ${at.step === i ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[var(--text)]" : "border-[var(--line)] text-[var(--text-dim)]"}`
+    }, name)))));
+  }
+
+  /* ===== the page ===== */
+  function TypingPage() {
+    const [st, setSt] = useState(null);
+    const [noBridge, setNoBridge] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [wantOn, setWantOn] = useState(null); // the switch as clicked, until the answer arrives
+    const [err, setErr] = useState("");
+    const [draft, setDraft] = useState(null); // the slider while it is being moved
+    const [open, setOpen] = useState(false); // "Options", closed by default
+    const alive = useRef(true);
+    const running = useRef(false);
+    const generation = useRef(0); // a poll that started before a click must not overwrite its answer
+    const held = useRef(false); // a pointer or a key is down on the slider
+
+    useEffect(() => {
+      alive.current = true;
+      const refresh = () => {
+        const api = window.pywebview?.api;
+        if (!api || !api.typing_status) {
+          setNoBridge(true);
+          return;
+        }
+        setNoBridge(false);
+        const asked = generation.current;
+        api.typing_status().then(r => {
+          if (alive.current && asked === generation.current && r && "supported" in r) setSt(r);
+        }).catch(() => {});
+      };
+      refresh();
+      const id = setInterval(refresh, POLL_MS);
+      return () => {
+        alive.current = false;
+        clearInterval(id);
+      };
+    }, []);
+
+    // Only ever called from a user action.
+    const set = async patch => {
+      const api = window.pywebview?.api;
+      if (!api || !api.typing_set || running.current) return;
+      running.current = true;
+      generation.current += 1;
+      setBusy(true);
+      setErr("");
+      try {
+        const r = await api.typing_set(patch);
+        // A refused value comes back without a status: keep the last one and only say why.
+        if (alive.current && r && "supported" in r) setSt(r);
+        if (alive.current && r && r.ok === false) setErr(r.error || "That did not work.");
+      } catch (e) {
+        if (alive.current) setErr(String(e));
+      }
+      generation.current += 1;
+      running.current = false;
+      if (alive.current) {
+        setBusy(false);
+        setWantOn(null);
+        setDraft(null);
+      }
+    };
+    const usable = !!st && st.supported !== false && !noBridge;
+    const enabled = usable && !!st.enabled;
+    const shownOn = wantOn === null ? enabled : wantOn; // reacts at once; goes back if turning on failed
+    const opts = st && st.options || {};
+    const lights = opts.lights || {};
+    const range = st && st.actuationRange || {
+      min: 0.5,
+      max: 3.4
+    };
+    const mm = typeof opts.actuationMm === "number" ? opts.actuationMm : null;
+    const shownMm = draft !== null ? draft : mm;
+    const toggle = st && st.fnKeys === "applied" && st.toggleKey || null; // named only while it works
+    const problem = err || st && st.error || "";
+    const line = statusLine(st, noBridge, problem, toggle);
+    const choice = st && st.mode || "ghost";
+    // What the connected board can do here (null: no board). Off the WIN 60 HE there is no key feel and no Fn
+    // shortcut, and some boards (the dongles) get no key lights: those controls are shown as not available.
+    const avail = st && st.available || null;
+    const noFeel = !!avail && avail.actuation === false;
+    const noLights = !!avail && avail.lights === false;
+    const noShortcut = !!avail && avail.fnKeys === false && !(st && st.fnKeys === "applied");
+    const missing = [noFeel && "key feel", noShortcut && "Fn shortcut", noLights && "key lights"].filter(Boolean);
+    const commitSlider = () => {
+      held.current = false;
+      if (draft !== null && mm !== null && Math.abs(draft - mm) > 0.001) set({
+        actuationMm: draft
+      });else setDraft(null);
+    };
+    const pickChoice = id => {
+      if (usable && id !== choice) set({
+        mode: id
+      });
+    };
+    const onChoiceKey = e => {
+      const i = CHOICES.findIndex(c => c.id === choice);
+      const next = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+      if (!next) return;
+      e.preventDefault();
+      pickChoice(CHOICES[(i + next + CHOICES.length) % CHOICES.length].id);
+    };
+    const pct = shownMm === null ? 0 : (shownMm - range.min) / (range.max - range.min) * 100;
+    return /*#__PURE__*/React.createElement("div", {
+      className: "px-6 pt-8 pb-12 flex justify-center",
+      "data-typing": true
+    }, /*#__PURE__*/React.createElement("style", null, PAGE_CSS), /*#__PURE__*/React.createElement("div", {
+      className: "w-full max-w-[640px] flex flex-col gap-5"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "flex items-center justify-between gap-6"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "min-w-0 flex flex-col gap-1.5"
+    }, /*#__PURE__*/React.createElement("h1", {
+      className: "font-title uppercase text-[32px] leading-none tracking-[0.04em] text-[var(--text)]"
+    }, "Writing mode"), /*#__PURE__*/React.createElement("div", {
+      className: "font-display text-[16px] text-[var(--text)]"
+    }, "Finishes your words, in any program."), /*#__PURE__*/React.createElement("div", {
+      role: "status",
+      "aria-live": "polite",
+      title: line.text,
+      className: `font-mono text-[13px] ${TONES[line.tone]}`
+    }, line.text)), /*#__PURE__*/React.createElement(Switch, {
+      large: true,
+      on: shownOn,
+      disabled: !usable,
+      working: wantOn !== null && busy,
+      label: "Writing mode",
+      onClick: () => {
+        setWantOn(!shownOn);
+        set({
+          enabled: !shownOn
+        });
+      }
+    })), /*#__PURE__*/React.createElement(Demo, {
+      key: choice,
+      auto: choice !== "tab"
+    }), missing.length > 0 && usable && /*#__PURE__*/React.createElement("p", {
+      className: "m-0 text-center font-mono text-[13px] text-[var(--text-dim)]",
+      "data-missing": true
+    }, "Not available on this keyboard: ", missing.join(", "), ". Suggestions work as usual."), /*#__PURE__*/React.createElement("p", {
+      className: "m-0 text-center font-mono text-[13px] text-[var(--text)]"
+    }, "Turn it off before typing a password. Nothing you type is saved."), /*#__PURE__*/React.createElement("section", {
+      className: "glass px-5 py-1",
+      "aria-label": "Options"
+    }, /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      "aria-expanded": open,
+      "aria-controls": "writing-options",
+      onClick: () => setOpen(!open),
+      className: "w-full flex items-center justify-between py-3.5 font-display text-[15px] text-[var(--text)]"
+    }, "Options", /*#__PURE__*/React.createElement("span", {
+      "aria-hidden": true,
+      className: "inline-block leading-none text-[20px] text-[var(--text-dim)]",
+      style: {
+        transform: open ? "rotate(90deg)" : "none"
+      }
+    }, "\u203A")), open && /*#__PURE__*/React.createElement("div", {
+      id: "writing-options",
+      className: "border-t border-[var(--line)]"
+    }, /*#__PURE__*/React.createElement(Row, {
+      id: "suggestions",
+      label: "Show suggestions"
+    }, /*#__PURE__*/React.createElement("div", {
+      role: "radiogroup",
+      "aria-label": "Show suggestions",
+      onKeyDown: onChoiceKey,
+      className: "flex rounded-lg border border-[var(--line)] overflow-hidden"
+    }, CHOICES.map(c => {
+      const on = choice === c.id;
+      return /*#__PURE__*/React.createElement("button", {
+        key: c.id,
+        type: "button",
+        role: "radio",
+        "aria-checked": on,
+        disabled: !usable,
+        tabIndex: on ? 0 : -1,
+        onClick: () => pickChoice(c.id),
+        className: `px-3.5 h-9 font-display text-[13px] disabled:opacity-40 disabled:cursor-not-allowed
+                                    ${on ? "bg-[var(--accent)]/20 text-[var(--text)]" : "bg-white/[0.02] text-[var(--text-dim)]"}`
+      }, c.label);
+    }))), /*#__PURE__*/React.createElement(Row, {
+      id: "feel",
+      label: "How far to press keys",
+      caption: noFeel ? "Not available on this keyboard" : undefined
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "flex items-center gap-3 shrink-0"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "font-mono text-[12px] text-[var(--text-dim)]"
+    }, "Short"), /*#__PURE__*/React.createElement("input", {
+      type: "range",
+      className: "aether w-[170px]",
+      "aria-label": "How far to press keys",
+      min: range.min,
+      max: range.max,
+      step: STEP_MM,
+      value: shownMm === null ? range.min : shownMm,
+      disabled: !usable || mm === null || noFeel,
+      "aria-valuetext": shownMm === null ? "" : `${shownMm.toFixed(1)} millimetres`,
+      style: {
+        "--pct": pct + "%"
+      },
+      onPointerDown: () => {
+        held.current = true;
+      },
+      onKeyDown: () => {
+        held.current = true;
+      },
+      onChange: e => {
+        const v = Math.round(parseFloat(e.target.value) * 10) / 10;
+        setDraft(v);
+        // A change with no pointer or key down (an assistive tool): that is the whole gesture.
+        if (!held.current && mm !== null && Math.abs(v - mm) > 0.001) set({
+          actuationMm: v
+        });
+      },
+      onPointerUp: commitSlider,
+      onPointerCancel: commitSlider,
+      onKeyUp: commitSlider
+    }), /*#__PURE__*/React.createElement("span", {
+      className: "font-mono text-[12px] text-[var(--text-dim)]"
+    }, "Deep"), /*#__PURE__*/React.createElement("span", {
+      className: "w-[60px] text-right font-mono text-[13px] text-[var(--text)]"
+    }, shownMm === null ? "–" : `${shownMm.toFixed(1)} mm`))), /*#__PURE__*/React.createElement(Row, {
+      id: "hints",
+      label: "Light up likely next keys",
+      caption: noLights ? "Not available on this keyboard" : undefined
+    }, /*#__PURE__*/React.createElement(Switch, {
+      on: usable && !noLights && lights.suggestions === true,
+      disabled: !usable || noLights,
+      label: "Light up likely next keys",
+      onClick: () => set({
+        lights: {
+          suggestions: lights.suggestions !== true
+        }
+      })
+    })), /*#__PURE__*/React.createElement(Row, {
+      id: "secrets",
+      label: "Double-check before sending",
+      caption: "Private or rude: press Enter twice"
+    }, /*#__PURE__*/React.createElement(Switch, {
+      on: usable && opts.guard !== false,
+      disabled: !usable,
+      label: "Double-check before sending",
+      onClick: () => set({
+        guard: opts.guard === false
+      })
+    })), /*#__PURE__*/React.createElement(Row, {
+      id: "shortcut",
+      label: "Keyboard shortcut",
+      caption: noShortcut ? "Not available on this keyboard" : "Uses two Fn keys"
+    }, /*#__PURE__*/React.createElement(Switch, {
+      on: usable && !noShortcut && opts.fnKeys !== false,
+      disabled: !usable || noShortcut,
+      label: "Keyboard shortcut",
+      onClick: () => set({
+        fnKeys: opts.fnKeys === false
+      })
+    }))))));
+  }
+  window.AetherWorkspaces = window.AetherWorkspaces || {};
+  window.AetherWorkspaces.TYPING_PAGE = TypingPage;
 })();
 </script>
 <script data-mod="comp_advanced-keys">
@@ -44730,8 +45443,9 @@
   
      Lists every board the registry OFFERS (`offered`, resolved from
      `offerInUi`) — the same flag the setup wizard reads — whether or not the
-     hardware is plugged in right now. Renders NOTHING when the live roster
-     hasn't arrived (no bridge / plain-browser preview).
+     hardware is plugged in right now. It takes the place of the top bar's
+     status chip (so it never covers the workspace); with fewer than two offered
+     boards, or no roster yet, it renders that chip (`fallback`) unchanged.
   
      Rules:
      - The active board is marked; drivable offered boards can be switched
@@ -44756,12 +45470,26 @@
     const name = b && b.name || "this board";
     return `${name} can be identified but not driven — its protocol hasn't been ` + `decoded, so Aether has no verified frames to send it.`;
   };
+
+  /* What a board's support rests on, from the registry `status` (levels in docs/BOARD_SUPPORT.md):
+     "supported" = tested on the maintainer's keyboard (no label), "reported" = owners ran Aether on it and
+     reported it works, anything else that is offered ("bringup") = preview: Aether's code has not been run on it.
+     The setup wizard shows the same words. */
+  const SUPPORT_LABEL = {
+    supported: null,
+    reported: "Reported by owners"
+  };
+  const supportLabel = b => {
+    const status = b && b.status || "";
+    return status in SUPPORT_LABEL ? SUPPORT_LABEL[status] : "Preview";
+  };
   function BoardRow({
     b,
     switching,
     onSelect
   }) {
     const selectable = b.drivable && !b.active && !switching;
+    const tag = supportLabel(b);
     const inner = /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
       className: "flex items-center gap-2 min-w-0"
     }, /*#__PURE__*/React.createElement("span", {
@@ -44769,7 +45497,10 @@
                           ${b.active ? "bg-[var(--good)]" : b.drivable ? "bg-[var(--text-faint)]" : "bg-[var(--warn)]"}`
     }), /*#__PURE__*/React.createElement("span", {
       className: "font-display text-[13px] text-[var(--text)] truncate"
-    }, b.name)), /*#__PURE__*/React.createElement("span", {
+    }, b.name), tag && /*#__PURE__*/React.createElement("span", {
+      title: tag === "Preview" ? "Aether has not been run on this board yet" : "Not tested by the maintainer",
+      className: "shrink-0 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--warn)]"
+    }, tag)), /*#__PURE__*/React.createElement("span", {
       className: "flex items-center gap-2 ml-auto shrink-0"
     }, /*#__PURE__*/React.createElement("span", {
       className: "font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--text-faint)]"
@@ -44801,7 +45532,10 @@
     roster,
     active,
     switching,
-    onSelect
+    onSelect,
+    label,
+    connected,
+    fallback
   }) {
     const [open, setOpen] = useState(false);
     const ref = useRef(null);
@@ -44823,37 +45557,30 @@
     // "connected" and appeared here while never being offered at all.
     // `offered` is undefined on older payloads -> fall back to `drivable`.
     const offered = (roster || []).filter(b => b && (b.offered !== undefined ? b.offered : b.drivable));
-    // No roster yet (no bridge / plain-browser preview): stay invisible.
-    if (offered.length < 2) return null;
+    // No roster yet (no bridge / plain-browser preview): the plain status chip.
+    if (offered.length < 2) return fallback || null;
     const current = active || offered.find(b => b.active) || null;
-    const label = current ? current.name : "Select board";
     const doSelect = slug => {
       setOpen(false);
       onSelect && onSelect(slug);
     };
     return /*#__PURE__*/React.createElement("div", {
       ref: ref,
-      className: "fixed z-[60]",
-      style: {
-        top: 62,
-        right: 20
-      }
+      className: "relative"
     }, /*#__PURE__*/React.createElement("button", {
       onClick: () => setOpen(o => !o),
       disabled: !!switching,
-      title: "Choose which board Aether drives",
-      className: "flex items-center gap-2 h-[34px] pl-3 pr-2.5 rounded-[11px] border border-[var(--line)] bg-[color-mix(in_srgb,var(--ink)_70%,transparent)] backdrop-blur-xl text-[var(--text)] hover:border-[color-mix(in_srgb,var(--accent)_30%,transparent)] transition-colors disabled:opacity-60"
+      title: `${current && current.name || "No board selected"}: choose which of ${offered.length} boards Aether drives`,
+      className: `topbar-status${connected ? " linked" : ""} bg-transparent cursor-pointer whitespace-nowrap
+                    hover:border-[color-mix(in_srgb,var(--accent)_30%,transparent)] transition-colors
+                    disabled:opacity-60`
     }, /*#__PURE__*/React.createElement("span", {
-      className: "w-1.5 h-1.5 rounded-full shrink-0",
-      style: {
-        background: "var(--good)",
-        boxShadow: "0 0 8px var(--good)"
-      }
+      className: "topbar-dot"
     }), /*#__PURE__*/React.createElement("span", {
-      className: "font-title text-[13px] tracking-[0.04em] uppercase"
+      className: "font-title"
     }, switching ? "Switching…" : label), /*#__PURE__*/React.createElement("span", {
-      className: "font-mono text-[9.5px] uppercase tracking-[0.2em] text-[var(--text-faint)]"
-    }, offered.length, " boards"), IChevronD && /*#__PURE__*/React.createElement(IChevronD, {
+      className: "topbar-state"
+    }, connected ? "Linked" : "Offline"), IChevronD && /*#__PURE__*/React.createElement(IChevronD, {
       size: 12,
       className: `text-[var(--text-faint)] transition-transform ${open ? "rotate-180" : ""}`
     })), open && /*#__PURE__*/React.createElement("div", {
@@ -44872,7 +45599,8 @@
     }, "Switching disconnects the current board and rebinds Aether to the one you choose.")));
   }
   window.AetherBoardPicker = {
-    BoardPicker
+    BoardPicker,
+    supportLabel
   };
 })();
 </script>
@@ -45332,7 +46060,7 @@
     slug: "aula-win68-he",
     name: "Aula WIN 68 HE",
     form: "65%",
-    status: "bringup"
+    status: "reported"
   }, {
     slug: "aula-mini60he-pro",
     name: "Aula Mini 60 HE Pro (wired)",
@@ -45343,10 +46071,29 @@
     name: "Aula Mini 60 HE Pro (2.4GHz)",
     form: "60%",
     status: "supported"
+  }, {
+    slug: "aula-f75-he",
+    name: "AULA F75 HE (wired)",
+    form: "75%",
+    status: "bringup"
+  }, {
+    slug: "aula-f75-he-24g",
+    name: "AULA F75 HE (2.4GHz dongle)",
+    form: "75%",
+    status: "bringup"
+  }, {
+    slug: "aula-win68he-max",
+    name: "Aula WIN 68 HE Max",
+    form: "65%",
+    status: "bringup"
   }];
-  const STATUS_LABEL = {
-    supported: "Supported",
-    bringup: "Bring-up"
+
+  /* The label under each board: the board picker's own (components/board-picker.jsx), so the two pickers say
+     the same thing. Looked up at render time; "Supported" where the picker shows no label. */
+  const supportText = b => {
+    const picker = window.AetherBoardPicker;
+    const tag = picker && picker.supportLabel ? picker.supportLabel(b) : b.status === "supported" ? null : b.status === "reported" ? "Reported by owners" : "Preview";
+    return tag || "Supported";
   };
 
   /* The boards the wizard offers = registry entries the registry says may be
@@ -45431,7 +46178,7 @@
         opacity: 0.7,
         marginBottom: 16
       }
-    }, "Every board listed here has a decoded protocol \u2014 Aether can drive it today. More are being brought up. Don't see yours?", " ", /*#__PURE__*/React.createElement("a", {
+    }, "Aether can drive every board listed here. Reported by owners: owners use it with Aether, the maintainer has not tested it. Preview: nobody has run Aether on it yet. Don't see yours?", " ", /*#__PURE__*/React.createElement("a", {
       href: BOARD_ISSUE_URL,
       target: "_blank",
       rel: "noopener noreferrer",
@@ -45485,7 +46232,7 @@
           color: b.status === "supported" ? "var(--accent)" : "var(--text-dim)",
           border: "1px solid var(--line)"
         }
-      }, STATUS_LABEL[b.status] || b.status)));
+      }, supportText(b))));
     })), detected.length > 0 && /*#__PURE__*/React.createElement("div", {
       className: "glass",
       style: {
@@ -45982,6 +46729,7 @@
 })();
 </script>
 <script data-mod="app">
+function _extends() { return _extends = Object.assign ? Object.assign.bind() : function (n) { for (var e = 1; e < arguments.length; e++) { var t = arguments[e]; for (var r in t) ({}).hasOwnProperty.call(t, r) && (n[r] = t[r]); } return n; }, _extends.apply(null, arguments); }
 (() => {
   const {
     useState,
@@ -46087,8 +46835,11 @@
   // desktop: workspaces/dashboard.jsx exports a component as DASHBOARD_PAGE.
   // If that file failed to load, the "coming soon" placeholder shows instead.
   const DashboardPage = window.AetherWorkspaces && window.AetherWorkspaces.DASHBOARD_PAGE;
+  // Writing (internal id "typing") is a composed page too (one switch, a few settings): workspaces/typing.jsx.
+  const TypingPage = window.AetherWorkspaces && window.AetherWorkspaces.TYPING_PAGE;
   const WIDGETS = {
     dashboard: comingSoon("Dashboard"),
+    typing: comingSoon("Writing"),
     actuation: wsArr("ACTUATION_WIDGETS", "Actuation"),
     keymap: wsArr("KEYMAP_WIDGETS", "Keymap"),
     macros: wsArr("MACROS_WIDGETS", "Macros"),
@@ -46110,6 +46861,8 @@
     analytics: "keyStats"
   };
   const sectionAllowed = (id, board) => {
+    // A tab that no longer exists (a remembered "writing" from the in-app Writing tab) falls back to the Dashboard.
+    if (!SECTION_DEFS.some(sdef => sdef.id === id)) return false;
     const cap = SECTION_CAPS[id];
     if (!cap) return true;
     const caps = board && board.capabilities;
@@ -46162,6 +46915,15 @@
   // guarantee between a and b — use this wherever order matters (e.g. stop the
   // host effect engine, THEN write a firmware mode). Resolves to the last result.
   const callSeq = calls => calls.reduce((p, c) => p.then(() => apiCall(...c)), Promise.resolve());
+  // A write whose outcome is shown to the user: always resolves to a reply,
+  // whether the bridge answered, returned nothing or threw.
+  const bridgeReply = (name, ...args) => apiCall(name, ...args).then(r => r || {
+    ok: false,
+    error: "no reply"
+  }, e => ({
+    ok: false,
+    error: String(e && e.message || e)
+  }));
   const hexToRgbArr = hex => {
     const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || "");
     return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [0, 0, 0];
@@ -47088,6 +47850,12 @@
     // wins, except once: settings written before the Dashboard existed lack
     // globals.dashboardIntro, so the first launch after the update lands here.
     const [section, setSection] = useState("dashboard");
+    const [bridgeTick, setBridgeTick] = useState(0); // the bridge can arrive after first paint (pywebviewready)
+    useEffect(() => {
+      const onReady = () => setBridgeTick(n => n + 1);
+      window.addEventListener("pywebviewready", onReady);
+      return () => window.removeEventListener("pywebviewready", onReady);
+    }, []);
 
     // ---- board awareness (additive; single-board path unchanged) --------------
     // `board` mirrors get_board().active; `boardRoster` mirrors list_boards().boards
@@ -47446,6 +48214,10 @@
       const LBH = window.AetherWorkspaces && window.AetherWorkspaces.LIGHTING_BOARD;
       const bl = board && board.lighting || null;
       window.AetherKeyboard.KB_ROWS.flat().forEach(([_, __, code], idx) => {
+        if (!power) {
+          m[code] = "#000000";
+          return;
+        } // lights off: a dark board
         if (perKeyColors[code]) {
           m[code] = perKeyColors[code];
           return;
@@ -47467,20 +48239,29 @@
         m[code] = hit ? colors[idx % colors.length] : bgColor;
       });
       return m;
-    }, [section, colors, bgColor, perKeyColors, pattern, board]);
+    }, [section, colors, bgColor, perKeyColors, pattern, board, power]);
     const selectedKey = useMemo(() => Array.from(selectedKeys)[0] || null, [selectedKeys]);
 
     /* ===== HID bridge: handlers ===== */
+    // Set by a manual disconnect: the watchdog must not reconnect until the user
+    // connects again or re-ticks Auto. Not persisted, so a restart clears it.
+    const userDisconnected = useRef(false);
+    useEffect(() => {
+      if (autoConnect) userDisconnected.current = false;
+    }, [autoConnect]);
+
     // Pair button -> real connect / disconnect.
     const togglePair = () => {
       if (connecting) return;
       setConnecting(true);
       if (connected) {
+        userDisconnected.current = true;
         apiCall("disconnect").then(() => {
           setConnected(false);
           setLiveDepths(null);
         }).finally(() => setConnecting(false));
       } else {
+        userDisconnected.current = false;
         apiCall("connect").then(r => setConnected(!!(r && r.ok))).finally(() => setConnecting(false));
       }
     };
@@ -47561,6 +48342,7 @@
           ok: false,
           error: "select_board failed"
         };
+        userDisconnected.current = false; // picking a board asks to connect to it
         setConnected(false);
         setLiveDepths(null);
         setLightFrame(null);
@@ -47672,11 +48454,28 @@
         setPollRestarting(false);
       }
     };
+
+    // The screen follows the reply: a refused start never shows "calibrating",
+    // and a refused stop keeps the Stop button so it can be pressed again.
+    const calibPending = useRef(false);
     const handleCalibrate = start => {
-      setCalibrating(start);
-      if (start) setCalibratedKeys(new Set());
-      apiCall("calibrate", start, false); // lighting keeps running during calibration
+      if (calibPending.current) return;
+      calibPending.current = true;
+      bridgeReply("calibrate", start, false).then(r => {
+        // lighting keeps running during calibration
+        calibPending.current = false;
+        if (r && r.ok) {
+          if (start) setCalibratedKeys(new Set());
+          setCalibrating(start);
+        } else if (!r.unsupported) {
+          pushNotice(start ? `Calibration did not start: ${r.error || "no reply"}` : `Calibration did not stop: ${r.error || "no reply"}`);
+        }
+      });
     };
+    // A disconnect disarms calibration on the board side.
+    useEffect(() => {
+      if (!connected) setCalibrating(false);
+    }, [connected]);
 
     // Gamepad: push the current map then toggle capture on/off.
     const [gamepadError, setGamepadError] = useState(null); // {msg, needsDriver}
@@ -47963,6 +48762,7 @@
       const tick = async () => {
         if (!alive || busy || connectingRef.current || restartingRef.current) return;
         if (!autoConnect && !connectedRef.current) return; // nothing to watch
+        if (userDisconnected.current && !connectedRef.current) return; // held offline
         busy = true;
         try {
           const s = await apiCall("status");
@@ -47972,13 +48772,13 @@
             return;
           } // set_poll owns the link
           if (isOpen) {
-            if (!connectedRef.current) setConnected(true);
+            if (!connectedRef.current && !userDisconnected.current) setConnected(true);
           } else {
             if (connectedRef.current) {
               setConnected(false);
               setLiveDepths(null);
             }
-            if (autoConnect) {
+            if (autoConnect && !userDisconnected.current) {
               const r = await apiCall("connect");
               if (alive && r && r.ok) setConnected(true);
             }
@@ -48011,6 +48811,18 @@
     // `board` is read through a ref and keyed by slug so the 5s roster poll
     // (which rebuilds the object identity) never re-sends lighting; a genuine
     // board switch (slug change) re-resolves and re-sends once.
+    // A failed lighting write is shown once per notice lifetime, however many
+    // writes a slider drag produces.
+    const lightFailAt = useRef(0);
+    const lightReply = r => {
+      if (r.ok !== false || r.unsupported) return; // unsupported has its own notice
+      const now = Date.now();
+      if (now - lightFailAt.current < 6000) return;
+      lightFailAt.current = now;
+      pushNotice(`Lighting not written: ${r.error || "no reply"}`);
+    };
+    // In order, like callSeq, checking every reply.
+    const sendLight = calls => calls.reduce((p, c) => p.then(() => bridgeReply(...c).then(lightReply)), Promise.resolve());
     const boardRef = useRef(null);
     boardRef.current = board;
     const boardSlug = board && board.slug || null;
@@ -48043,7 +48855,7 @@
           // its own thread, so ["stop_multicolor", "set_light"] fired together
           // can land as set_light THEN stop — the engine's last frame overwrites
           // the static colour and the board is left on stale Custom pixels.
-          callSeq(built.calls);
+          sendLight(built.calls);
           // Honest fallback: the selected mode exists on neither this board's
           // firmware nor the host engine — static was shown instead of silently
           // sending a byte that may mean OFF. Same notice pipe as the backend's
@@ -48066,11 +48878,11 @@
         // Static and Full-RGB use the firmware mode directly.
         const useHost = power && !fullColor && pattern !== "static";
         if (useHost) {
-          apiCall("start_multicolor", pattern, colors.map(hexToRgbArr), bgScaled, brightness, speed, direction, striOrient);
+          sendLight([["start_multicolor", pattern, colors.map(hexToRgbArr), bgScaled, brightness, speed, direction, striOrient]]);
         } else {
           const [r, g, b] = hexToRgbArr(colors[0] || "#ffffff");
           const [br, bg, bb] = bgScaled;
-          callSeq([["stop_multicolor"], ["set_light", MODE_BYTE[pattern] ?? 0, r, g, b, briByte(brightness), spdByte(speed), br, bg, bb, direction, power, fullColor ? 1 : 0]]);
+          sendLight([["stop_multicolor"], ["set_light", MODE_BYTE[pattern] ?? 0, r, g, b, briByte(brightness), spdByte(speed), br, bg, bb, direction, power, fullColor ? 1 : 0]]);
         }
       }, 70);
       return () => clearTimeout(lightTimer.current);
@@ -48086,7 +48898,7 @@
         // pre-scaling here would make the bg dimmer than the effect colors by
         // exactly the bgBright ratio (the two used to fight).
         const bgScaled = hexToRgbArr(bgColor);
-        apiCall("start_zones", zones.map(z => ({
+        sendLight([["start_zones", zones.map(z => ({
           codes: z.codes,
           mode: z.mode,
           colors: (z.colors || []).map(hexToRgbArr),
@@ -48095,7 +48907,7 @@
           brightness,
           speed: z.speed != null ? z.speed : speed,
           direction
-        })));
+        }))]]);
       } else {
         const map = {};
         Object.entries(perKeyColors || {}).forEach(([code, hex]) => {
@@ -48105,7 +48917,8 @@
         // so its bytes are unchanged; MINI 60 HE PRO: 5).
         const bl = boardRef.current && boardRef.current.lighting || null;
         // Ordered: the engine must be stopped BEFORE the per-key table lands.
-        callSeq([["stop_multicolor"], ["set_custom_colors", map, briByte(brightness, bl && bl.brightnessMax || 4), spdByte(speed, bl && bl.speedMax || 4)]]);
+        // With nothing painted the backend answers "no colors": not a failure.
+        (Object.keys(map).length ? sendLight : callSeq)([["stop_multicolor"], ["set_custom_colors", map, briByte(brightness, bl && bl.brightnessMax || 4), spdByte(speed, bl && bl.speedMax || 4)]]);
       }
     }, [connected, pattern, perKeyColors, brightness, speed, zones, direction, bgColor, bgBright, lightNonce, calibrating, boardSlug]);
 
@@ -48126,9 +48939,29 @@
     // the badge ("N selected"). Nothing else can race the write.
     // Read every key's stored actuation back from the firmware, normalise it to
     // {code: mm}, and stash it on JS state so the board can render per-key.
+    // A key whose stored value is unknown shows "—", not what it held before.
+    const forgetPerKey = codes => {
+      const drop = prev => {
+        const next = {
+          ...prev
+        };
+        codes.forEach(c => delete next[c]);
+        return next;
+      };
+      setPerKeyActuation(drop);
+      setPerKeyTrigger(drop);
+    };
     const refreshPerKeyActuation = async () => {
       if (!connected) return;
       const r = await apiCall("verify_actuation", []);
+      if (r && r.no_reply) {
+        setPerKeyActuation({});
+        setPerKeyTrigger({});
+        pushNotice("The keyboard did not answer, so its stored actuation is unknown", {
+          label: "Check"
+        });
+        return;
+      }
       if (!r || r.ok === false || !r.actuation_mm) return;
       setPerKeyActuation(r.actuation_mm);
       if (r.trigger) setPerKeyTrigger(r.trigger);
@@ -48179,20 +49012,29 @@
         }));
         const missing = codes.filter(c => v.actuation_mm[c] == null);
         const off = codes.filter(c => v.actuation_mm[c] != null && Math.abs(v.actuation_mm[c] - travel) > 0.006);
-        if (missing.length || off.length) pushNotice(`Read-back differs from what was written on ${missing.length + off.length} key(s)` + (off.length ? ` (e.g. ${off[0]}: ${v.actuation_mm[off[0]].toFixed(2)} mm)` : ""), {
+        if (off.length) pushNotice(`Read-back differs from what was written on ${off.length} key(s)` + ` (e.g. ${off[0]}: ${v.actuation_mm[off[0]].toFixed(2)} mm)`, {
           label: "Check"
         });
+        if (missing.length) {
+          forgetPerKey(missing);
+          pushNotice(`The keyboard did not answer for ${missing.length} key(s), so their stored actuation is unknown`, {
+            label: "Check"
+          });
+        }
         return {
           ...r,
-          readback: v.actuation_mm
+          readback: v.actuation_mm,
+          confirmed: !missing.length && !off.length
         };
       }
-      pushNotice("Actuation written, but the read-back failed: the board view may be stale", {
+      forgetPerKey(codes);
+      pushNotice(v && v.no_reply ? "Actuation sent, but the keyboard did not answer the read-back, so it may not have been applied" : "Actuation sent, but the read-back failed, so the stored actuation is unknown", {
         label: "Check"
       });
       return {
         ...r,
-        readback: null
+        readback: null,
+        confirmed: false
       };
     };
     const applyActuation = () => writeActuation(Array.from(selectedKeys), actuation, rtEnabled ? 13 : 0, rtPress, rtRelease);
@@ -48357,11 +49199,11 @@
 
     // Live effect colors for the in-app keyboard (overrides the static preview).
     const ledMapLive = useMemo(() => {
-      if (!lightFrame) return null;
+      if (!lightFrame || !power) return null;
       const m = {};
       for (const code in lightFrame) m[code] = rgbToHex(lightFrame[code]);
       return m;
-    }, [lightFrame]);
+    }, [lightFrame, power]);
 
     // Hero badge & breadcrumb vary by section
     const breadcrumb = useMemo(() => {
@@ -48436,12 +49278,22 @@
       setRtPress(0.05);
       setRtRelease(0.05);
     };
+    // Both resolve to the backend's reply, so the editor only claims what happened.
+    const refused = error => Promise.resolve({
+      ok: false,
+      error
+    });
     const remapSelected = label => {
       const hid = HID_BY_LABEL[label];
-      if (connected && hid != null && selectedKeys.size) apiCall("set_remap", Array.from(selectedKeys), hid);
+      if (!selectedKeys.size) return refused("no keys selected");
+      if (hid == null) return refused(`${label} cannot be assigned`);
+      if (!connected) return refused("the keyboard is not connected");
+      return bridgeReply("set_remap", Array.from(selectedKeys), hid);
     };
     const resetRemapSelected = () => {
-      if (connected && selectedKeys.size) apiCall("reset_remap", Array.from(selectedKeys));
+      if (!selectedKeys.size) return refused("no keys selected");
+      if (!connected) return refused("the keyboard is not connected");
+      return bridgeReply("reset_remap", Array.from(selectedKeys));
     };
 
     /* ============================================================
@@ -48589,10 +49441,10 @@
     // not reflow on the platforms that do support it. A saved section:"gamepad"
     // from another machine falls back the same way as a capability-gated tab.
     const padHidden = id => id === "gamepad" && padSupported === false;
-    const sectionDefs = useMemo(() => SECTION_DEFS.filter(sdef => sectionAllowed(sdef.id, board) && !padHidden(sdef.id)), [board, padSupported]);
+    const sectionDefs = useMemo(() => SECTION_DEFS.filter(sdef => sectionAllowed(sdef.id, board) && !padHidden(sdef.id)), [board, padSupported, bridgeTick]);
     useEffect(() => {
       if (!sectionAllowed(section, board) || padHidden(section)) setSection("dashboard");
-    }, [section, board, padSupported]);
+    }, [section, board, padSupported, bridgeTick]);
     const tree = /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(DesktopTopBar, {
       sections: sectionDefs,
       active: section,
@@ -48605,6 +49457,16 @@
       onOpenSettings: () => setSection("settings"),
       zoom: uiZoom,
       setZoom: setUiZoom
+      // Board picker — lists the registry's OFFERED boards (same flag as the
+      // wizard) once the live roster arrives; until then the bar shows its
+      // plain status chip.
+      ,
+      renderPicker: BoardPicker && (chip => /*#__PURE__*/React.createElement(BoardPicker, _extends({}, chip, {
+        roster: boardRoster,
+        active: board,
+        switching: boardSwitching,
+        onSelect: selectBoard
+      })))
     }), /*#__PURE__*/React.createElement("main", {
       id: "desktop-main",
       className: "desktop-main"
@@ -48614,16 +49476,20 @@
       style: {
         paddingBottom: 0
       }
-    }, /*#__PURE__*/React.createElement(DashboardPage, ctx)) : /*#__PURE__*/React.createElement(Workspace, {
+    }, /*#__PURE__*/React.createElement(DashboardPage, ctx)) : section === "typing" && TypingPage
+    // 1460, not 1480: this page scrolls, so leave room for the scrollbar or it also scrolls sideways.
+    ? /*#__PURE__*/React.createElement("div", {
+      className: "workspace",
+      "data-section": "typing",
+      style: {
+        width: 1460,
+        paddingBottom: 0
+      }
+    }, /*#__PURE__*/React.createElement(TypingPage, ctx)) : /*#__PURE__*/React.createElement(Workspace, {
       section: section,
       widgets: WIDGETS[section] || [],
       ctx: ctx
-    })), BoardPicker && /*#__PURE__*/React.createElement(BoardPicker, {
-      roster: boardRoster,
-      active: board,
-      switching: boardSwitching,
-      onSelect: selectBoard
-    }), UnsupportedNotices && /*#__PURE__*/React.createElement(UnsupportedNotices, {
+    })), UnsupportedNotices && /*#__PURE__*/React.createElement(UnsupportedNotices, {
       notices: boardNotices,
       onDismiss: dismissBoardNotice
     }), /*#__PURE__*/React.createElement(ThemePopup, {

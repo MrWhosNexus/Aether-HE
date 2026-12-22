@@ -68,11 +68,84 @@ const KB_ROWS_68 = [
   ]
 ];
 
+/* 69-key UK ISO (KP-TE153) and the two 75 % boards. Plain JSON literals
+   (tests/test_ui_layouts.py reads them). A fifth element "tall" makes a key
+   span into the row below (ISO Enter); ["", units, ""] is a spacer. */
+const KB_ROWS_69_ISO = [
+  [
+    ["Esc", 4, "Escape", "`~"], ["1!", 4, "1", "F1"], ["2@", 4, "2", "F2"], ["3#", 4, "3", "F3"], ["$4", 4, "4", "F4"], ["5%", 4, "5", "F5"], ["6^", 4, "6", "F6"], ["7&", 4, "7", "F7"], ["8*", 4, "8", "F8"], ["9(", 4, "9", "F9"], ["0)", 4, "0", "F10"], ["-_", 4, "Minus", "F11"], ["=+", 4, "Equal", "F12"], ["Back", 8, "Backspace", ""], ["Home", 4, "Home", ""]
+  ],
+  [
+    ["Tab", 6, "Tab", ""], ["Q", 4, "Q", ""], ["W", 4, "W", ""], ["E", 4, "E", ""], ["R", 4, "R", ""], ["T", 4, "T", ""], ["Y", 4, "Y", ""], ["U", 4, "U", ""], ["I", 4, "I", ""], ["O", 4, "O", ""], ["P", 4, "P", ""], ["{[", 4, "Lbr", ""], ["}]", 4, "Rbr", ""], ["Enter", 6, "Enter", "", "tall"], ["Del", 4, "Del", ""]
+  ],
+  [
+    ["Caps", 6, "Caps", ""], ["A", 4, "A", ""], ["S", 4, "S", ""], ["D", 4, "D", ""], ["F", 4, "F", ""], ["G", 4, "G", ""], ["H", 4, "H", ""], ["J", 4, "J", ""], ["K", 4, "K", ""], ["L", 4, "L", ""], [";:", 4, "Semi", ""], ["'\"", 4, "Quot", ""], ["#~", 4, "Bsl", ""], ["", 6, ""], ["PgUp", 4, "PgUp", ""]
+  ],
+  [
+    ["L-Shift", 5, "LShift", ""], ["\\|", 4, "IntlBsl", ""], ["Z", 4, "Z", ""], ["X", 4, "X", ""], ["C", 4, "C", ""], ["V", 4, "V", ""], ["B", 4, "B", ""], ["N", 4, "N", ""], ["M", 4, "M", ""], [",<", 4, "Comma", ""], [".>", 4, "Dot", ""], ["/?", 4, "IntlRo", ""], ["R-Shift", 7, "RShift", ""], ["↑", 4, "Up", ""], ["PgDn", 4, "PgDn", ""]
+  ],
+  [
+    ["L-Ctrl", 5, "LCtrl", ""], ["L-Win", 5, "LWin", ""], ["L-Alt", 5, "LAlt", ""], ["Space", 25, "Space", ""], ["R-Alt", 4, "RAlt", ""], ["Fn", 4, "Fn", "Fn"], ["R-Ctrl", 4, "RCtrl", ""], ["←", 4, "Left", ""], ["↓", 4, "Down", ""], ["→", 4, "Right", ""]
+  ]
+];
+
+/* AULA F75 HE (80 keys, End by the arrows). */
+const KB_ROWS_75 = [
+  [
+    ["Esc", 4, "Escape", ""], ["", 4, ""], ["F1", 4, "F1", ""], ["F2", 4, "F2", ""], ["F3", 4, "F3", ""], ["F4", 4, "F4", ""], ["", 2, ""], ["F5", 4, "F5", ""], ["F6", 4, "F6", ""], ["F7", 4, "F7", ""], ["F8", 4, "F8", ""], ["", 2, ""], ["F9", 4, "F9", ""], ["F10", 4, "F10", ""], ["F11", 4, "F11", ""], ["F12", 4, "F12", ""], ["", 4, ""]
+  ],
+  [
+    ["`~", 4, "Grave", ""], ["1!", 4, "1", "F1"], ["2@", 4, "2", "F2"], ["3#", 4, "3", "F3"], ["$4", 4, "4", "F4"], ["5%", 4, "5", "F5"], ["6^", 4, "6", "F6"], ["7&", 4, "7", "F7"], ["8*", 4, "8", "F8"], ["9(", 4, "9", "F9"], ["0)", 4, "0", "F10"], ["-_", 4, "Minus", "F11"], ["=+", 4, "Equal", "F12"], ["Back", 8, "Backspace", ""], ["Del", 4, "Del", ""]
+  ],
+  [
+    ["Tab", 6, "Tab", ""], ["Q", 4, "Q", ""], ["W", 4, "W", ""], ["E", 4, "E", ""], ["R", 4, "R", ""], ["T", 4, "T", ""], ["Y", 4, "Y", ""], ["U", 4, "U", ""], ["I", 4, "I", ""], ["O", 4, "O", ""], ["P", 4, "P", ""], ["{[", 4, "Lbr", ""], ["}]", 4, "Rbr", ""], ["\\|", 6, "Bsl", ""], ["PgUp", 4, "PgUp", ""]
+  ],
+  [
+    ["Caps", 7, "Caps", ""], ["A", 4, "A", ""], ["S", 4, "S", ""], ["D", 4, "D", ""], ["F", 4, "F", ""], ["G", 4, "G", ""], ["H", 4, "H", ""], ["J", 4, "J", ""], ["K", 4, "K", ""], ["L", 4, "L", ""], [";:", 4, "Semi", ""], ["'\"", 4, "Quot", ""], ["Enter", 9, "Enter", ""], ["PgDn", 4, "PgDn", ""]
+  ],
+  [
+    ["L-Shift", 9, "LShift", ""], ["Z", 4, "Z", ""], ["X", 4, "X", ""], ["C", 4, "C", ""], ["V", 4, "V", ""], ["B", 4, "B", ""], ["N", 4, "N", ""], ["M", 4, "M", ""], [",<", 4, "Comma", ""], [".>", 4, "Dot", ""], ["/?", 4, "Slash", ""], ["R-Shift", 7, "RShift", ""], ["↑", 4, "Up", ""], ["End", 4, "End", ""]
+  ],
+  [
+    ["L-Ctrl", 5, "LCtrl", ""], ["L-Win", 5, "LWin", ""], ["L-Alt", 5, "LAlt", ""], ["Space", 25, "Space", ""], ["Fn", 6, "Fn", "Fn"], ["R-Ctrl", 6, "RCtrl", ""], ["←", 4, "Left", ""], ["↓", 4, "Down", ""], ["→", 4, "Right", ""]
+  ]
+];
+
+/* AULA F75 Tri-Mode (81 keys). */
+const KB_ROWS_75_TRI = [
+  [
+    ["Esc", 4, "Escape", ""], ["", 4, ""], ["F1", 4, "F1", ""], ["F2", 4, "F2", ""], ["F3", 4, "F3", ""], ["F4", 4, "F4", ""], ["", 2, ""], ["F5", 4, "F5", ""], ["F6", 4, "F6", ""], ["F7", 4, "F7", ""], ["F8", 4, "F8", ""], ["", 2, ""], ["F9", 4, "F9", ""], ["F10", 4, "F10", ""], ["F11", 4, "F11", ""], ["F12", 4, "F12", ""], ["", 4, ""]
+  ],
+  [
+    ["`~", 4, "Grave", ""], ["1!", 4, "1", "F1"], ["2@", 4, "2", "F2"], ["3#", 4, "3", "F3"], ["$4", 4, "4", "F4"], ["5%", 4, "5", "F5"], ["6^", 4, "6", "F6"], ["7&", 4, "7", "F7"], ["8*", 4, "8", "F8"], ["9(", 4, "9", "F9"], ["0)", 4, "0", "F10"], ["-_", 4, "Minus", "F11"], ["=+", 4, "Equal", "F12"], ["Back", 8, "Backspace", ""], ["Del", 4, "Del", ""]
+  ],
+  [
+    ["Tab", 6, "Tab", ""], ["Q", 4, "Q", ""], ["W", 4, "W", ""], ["E", 4, "E", ""], ["R", 4, "R", ""], ["T", 4, "T", ""], ["Y", 4, "Y", ""], ["U", 4, "U", ""], ["I", 4, "I", ""], ["O", 4, "O", ""], ["P", 4, "P", ""], ["{[", 4, "Lbr", ""], ["}]", 4, "Rbr", ""], ["\\|", 6, "Bsl", ""], ["PgUp", 4, "PgUp", ""]
+  ],
+  [
+    ["Caps", 7, "Caps", ""], ["A", 4, "A", ""], ["S", 4, "S", ""], ["D", 4, "D", ""], ["F", 4, "F", ""], ["G", 4, "G", ""], ["H", 4, "H", ""], ["J", 4, "J", ""], ["K", 4, "K", ""], ["L", 4, "L", ""], [";:", 4, "Semi", ""], ["'\"", 4, "Quot", ""], ["Enter", 9, "Enter", ""], ["PgDn", 4, "PgDn", ""]
+  ],
+  [
+    ["L-Shift", 9, "LShift", ""], ["Z", 4, "Z", ""], ["X", 4, "X", ""], ["C", 4, "C", ""], ["V", 4, "V", ""], ["B", 4, "B", ""], ["N", 4, "N", ""], ["M", 4, "M", ""], [",<", 4, "Comma", ""], [".>", 4, "Dot", ""], ["/?", 4, "Slash", ""], ["R-Shift", 7, "RShift", ""], ["↑", 4, "Up", ""], ["", 4, ""]
+  ],
+  [
+    ["L-Ctrl", 4, "LCtrl", ""], ["L-Win", 4, "LWin", ""], ["L-Alt", 4, "LAlt", ""], ["Space", 24, "Space", ""], ["R-Alt", 4, "RAlt", ""], ["Menu", 4, "Menu", ""], ["R-Ctrl", 4, "RCtrl", ""], ["Fn", 4, "Fn", "Fn"], ["←", 4, "Left", ""], ["↓", 4, "Down", ""], ["→", 4, "Right", ""]
+  ]
+];
+
 /* Board layouts. The active one follows get_board().active.uiLayout (set by
    app.jsx through setLayout); KeyboardPanel re-renders on a change, and
-   window.AetherKeyboard.KB_ROWS always returns the ACTIVE rows. ALL_ROWS is
-   every layout's keys, for label lookups that must work on any board. */
-const LAYOUTS = { "60": { rows: KB_ROWS, cols: 60 }, "68": { rows: KB_ROWS_68, cols: 64 } };
+   window.AetherKeyboard.KB_ROWS always returns the ACTIVE rows (keys only,
+   no spacers). ALL_ROWS is every layout's keys, one entry per code (the first
+   wins), for label lookups that must work on any board. */
+const LAYOUTS = {
+  "60": { rows: KB_ROWS, cols: 60 },
+  "68": { rows: KB_ROWS_68, cols: 64 },
+  "69-iso": { rows: KB_ROWS_69_ISO, cols: 64 },
+  "75": { rows: KB_ROWS_75, cols: 64 },
+  "75-tri": { rows: KB_ROWS_75_TRI, cols: 64 }
+};
+const keysOnly = (rows) => rows.map(row => row.filter(k => k[2]));
 let activeLayoutId = "60";
 const layoutSubs = new Set();
 const setLayout = (id) => {
@@ -90,7 +163,11 @@ const useLayout = () => {
   }, []);
   return LAYOUTS[activeLayoutId];
 };
-const ALL_ROWS = [...KB_ROWS, ...KB_ROWS_68];
+const ALL_ROWS = (() => {
+  const seen = new Set();
+  return keysOnly(Object.values(LAYOUTS).flatMap(l => l.rows))
+    .map(row => row.filter(k => !seen.has(k[2]) && seen.add(k[2])));
+})();
 const PILL_FALLBACK_CTX = React.createContext(null);
 
 /* Compute a fractional width string given units in 0.25u increments out of 60 cols. */
@@ -104,6 +181,7 @@ const tickPct = (mm) => Math.max(0, Math.min(100, (mm / TRAVEL_SCALE_MM) * 100))
 
 const Key = React.memo(({
   label, units, code, fnLabel,
+  tall = false,            // spans into the row below (ISO Enter)
   layer = "default",     // default | fn
   depth = 0,
   actuationPoint = 1.70,
@@ -144,12 +222,15 @@ const Key = React.memo(({
   }
 
   // Two-line labels (e.g. "1!" -> shifted/unshifted stack)
-  const lines = label.length === 2 && !/^[a-zA-Z]+$/.test(label) && label !== "Fn"
+  const lines = label.length === 2 && !/^[a-zA-Z]+$/.test(label) && !/^F\d$/.test(label)
       ? [label[0], label[1]]
       : null;
 
-  const displayLabel = layer === "fn" && fnLabel ? fnLabel : label;
-  const displayLines = layer === "fn" ? null : lines;
+  // Actuation keys carry a value and a mark, so the legend is one line at the
+  // top: a two-character key shows its digit, else its unshifted character.
+  const displayLabel = layer === "fn" && fnLabel ? fnLabel
+    : mode === "actuation" && lines ? (lines.find(c => /[0-9]/.test(c)) || lines[0]) : label;
+  const displayLines = layer === "fn" || mode === "actuation" ? null : lines;
 
   return (
     <button
@@ -161,6 +242,8 @@ const Key = React.memo(({
       onContextMenu={(e) => { e.preventDefault(); onContextMenu(e); }}
       style={{
         gridColumn: `span ${units}`,
+        // two 46px rows plus the 3px gap; the margin keeps this row 46px
+        ...(tall ? { height: 95, marginBottom: -49 } : null),
         background: calibrated ? "linear-gradient(180deg, #10b98133, #10b98119)" : bg,
       }}
       data-code={code}
@@ -195,10 +278,10 @@ const Key = React.memo(({
               }}/>
       )}
 
-      {/* Actuation point: a thin line at this key's own actuation height. Drawn above
-          the travel fill and below the label (z-10). */}
+      {/* Actuation point: a short line on the right edge at this key's own actuation
+          height, clear of the legend and the value at any depth. */}
       {mode === "actuation" && actuationPoint > 0 && (
-        <span aria-hidden data-act-tick className="absolute inset-x-0 h-[2px] pointer-events-none z-[5]"
+        <span aria-hidden data-act-tick className="absolute right-0 w-1 h-[3px] pointer-events-none z-[5]"
               style={{
                 bottom: tickPct(actuationPoint) + "%",
                 background: actuated ? "#ffffff" : "var(--accent)",
@@ -208,7 +291,8 @@ const Key = React.memo(({
       )}
 
       {/* Label */}
-      <div className="relative z-10 flex items-start justify-between">
+      {/* A <button> centres its content, which put the legend on the value. */}
+      <div className={`z-10 flex items-start justify-between ${mode === "actuation" ? "absolute top-1 left-1.5" : "relative"}`}>
         {displayLines ? (
           <div className="flex flex-col leading-[1.0]">
             <span className="text-[10px] text-[var(--text)] font-medium">{displayLines[1]}</span>
@@ -228,17 +312,20 @@ const Key = React.memo(({
           sensitive), higher = amber (more resistant). */}
       {mode === "actuation" && (
         <>
-          <span aria-hidden className="absolute left-1 right-1 bottom-[3px] h-[3px] rounded-sm pointer-events-none z-0"
-                style={{
-                  background: `linear-gradient(90deg,
-                    hsl(${Math.max(0, 180 - actuationPoint * 45)} 80% 55%) 0%,
-                    hsl(${Math.max(0, 180 - actuationPoint * 45)} 80% 55%) ${Math.min(100, (actuationPoint / 4) * 100)}%,
-                    rgba(255,255,255,0.06) ${Math.min(100, (actuationPoint / 4) * 100)}%,
-                    rgba(255,255,255,0.06) 100%)`,
-                }}/>
+          {/* null = the keyboard has not reported this key: draw no value. */}
+          {actuationPoint != null && (
+            <span aria-hidden data-act-bar className="absolute left-1 right-1 bottom-[3px] h-[3px] rounded-sm pointer-events-none z-0"
+                  style={{
+                    background: `linear-gradient(90deg,
+                      hsl(${Math.max(0, 180 - actuationPoint * 45)} 80% 55%) 0%,
+                      hsl(${Math.max(0, 180 - actuationPoint * 45)} 80% 55%) ${Math.min(100, (actuationPoint / 4) * 100)}%,
+                      rgba(255,255,255,0.06) ${Math.min(100, (actuationPoint / 4) * 100)}%,
+                      rgba(255,255,255,0.06) 100%)`,
+                  }}/>
+          )}
           <div className="absolute bottom-[7px] inset-x-1 z-10 flex items-end justify-between">
             <span className="font-mono text-[10px] font-semibold text-[var(--text)] leading-none">
-              {actuationPoint.toFixed(2)}
+              {actuationPoint == null ? "—" : actuationPoint.toFixed(2)}
             </span>
             {(rtPress > 0 || rtRelease > 0) && (
               <div className="flex gap-1 leading-none">
@@ -266,6 +353,7 @@ const Key = React.memo(({
   prev.units === next.units &&
   prev.label === next.label &&
   prev.fnLabel === next.fnLabel &&
+  prev.tall === next.tall &&
   prev.layer === next.layer &&
   prev.depth === next.depth &&
   prev.actuationPoint === next.actuationPoint &&
@@ -374,12 +462,14 @@ const KeyboardPanel = ({
           <div className="flex flex-col gap-[3px]">
             {layout.rows.map((row, ri) => (
               <div key={ri} className="grid w-full gap-[3px]" style={{ gridTemplateColumns: `repeat(${layout.cols}, minmax(0, 1fr))` }}>
-                {row.map(([label, units, code, fnLabel]) => {
+                {row.map(([label, units, code, fnLabel, tall], ki) => {
+                  if (!code) return <div key={"gap" + ki} aria-hidden style={{ gridColumn: `span ${units}` }}/>;
                   const override = perKeyOverride?.[code] || {};
                   return (
                     <Key
                       key={code}
                       label={label} units={units} code={code} fnLabel={fnLabel}
+                      tall={tall === "tall"}
                       layer={layer}
                       depth={depths[code] || 0}
                       actuationPoint={override.actuation ?? actuationPoint}
@@ -437,7 +527,7 @@ const KeyboardPanel = ({
 
 window.AetherKeyboard = {
   KeyboardPanel, DevicePill, LAYOUTS, ALL_ROWS, setLayout, useLayout,
-  get KB_ROWS() { return LAYOUTS[activeLayoutId].rows; },
+  get KB_ROWS() { return keysOnly(LAYOUTS[activeLayoutId].rows); },
   get layoutId() { return activeLayoutId; },
 };
 })();

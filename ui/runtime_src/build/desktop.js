@@ -25,7 +25,8 @@
     IMore = I.IMore,
     ILayers = I.ILayers,
     IActivity = I.IActivity,
-    IGrid = I.IGrid;
+    IGrid = I.IGrid,
+    IEdit = I.IEdit;
   const GRID = 8;
   const snap = v => Math.max(0, Math.round(v / GRID) * GRID);
 
@@ -49,13 +50,18 @@
     "aula-win68-he": "WIN 68 HE",
     "aula-win68he-max": "WIN 68 HE MAX"
   };
+  /* A board reached over cable or its 2.4 GHz dongle is two registry entries with one name: the chip says which
+     link is in use ("(wired)" / "(2.4GHz dongle)" in the registry name). */
   const boardChipName = board => {
     if (!board) return "WIN 60 HE"; // fail-open: today's string
     if (BOARD_CHIP_LABEL[board.slug]) return BOARD_CHIP_LABEL[board.slug];
     if (BOARD_CHIP_68[board.slug]) return BOARD_CHIP_68[board.slug];
-    return String(board.name || "").replace(/^aula\s+/i, "") // vendor prefix is noise here
+    const name = String(board.name || "");
+    const link = /2\.4\s*GHz|dongle/i.test(name) ? " · 2.4 GHz" : /\(wired\)/i.test(name) ? " · cable" : "";
+    const base = name.replace(/^aula\s+/i, "") // vendor prefix is noise here
     .replace(/\s*\([^)]*\)\s*/g, " ") // drop "(wired)" / "(2.4GHz dongle)"
-    .trim().toUpperCase() || "KEYBOARD";
+    .trim();
+    return base ? (base + link).toUpperCase() : "KEYBOARD";
   };
 
   /* ---- geometry persistence ---- */
@@ -332,8 +338,8 @@
   /* ============================================================
      TopBar — horizontal section tabs (Impact) + brand + connect cluster.
      Sections: dashboard (first = the landing tab), keymap, macros, lighting,
-     actuation, analytics, socd, gamepad, settings. (app.jsx filters this list
-     per board — "macros" and "analytics" are capability-gated.)
+     actuation, analytics, socd, gamepad, typing, settings. (app.jsx filters this
+     list per board — "macros" and "analytics" are capability-gated.)
      ============================================================ */
   const SECTION_DEFS = [{
     id: "dashboard",
@@ -368,6 +374,10 @@
     label: "Gamepad",
     icon: IZap
   }, {
+    id: "typing",
+    label: "Writing",
+    icon: IEdit
+  }, {
     id: "settings",
     label: "Settings",
     icon: ISettings
@@ -383,7 +393,8 @@
     setAutoConnect,
     onOpenSettings,
     zoom,
-    setZoom
+    setZoom,
+    renderPicker
   }) {
     const defs = sections || SECTION_DEFS;
     // Resolve the context NOW, not at file load: desktop.jsx is compiled
@@ -391,6 +402,16 @@
     // private, never-provided context and the chip always read "WIN 60 HE".
     const bctx = React.useContext(window.AetherBoard && window.AetherBoard.BoardContext || BOARD_CTX);
     const chipName = boardChipName(bctx && bctx.board);
+    const statusChip = /*#__PURE__*/React.createElement("div", {
+      className: `topbar-status${connected ? " linked" : ""}`
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "topbar-dot"
+    }), /*#__PURE__*/React.createElement("span", {
+      className: "font-title",
+      title: bctx && bctx.board && bctx.board.vidPid || ""
+    }, chipName), /*#__PURE__*/React.createElement("span", {
+      className: "topbar-state"
+    }, connected ? "Linked" : "Offline"));
     return /*#__PURE__*/React.createElement("header", {
       className: "topbar"
     }, /*#__PURE__*/React.createElement("div", {
@@ -419,16 +440,11 @@
       }), /*#__PURE__*/React.createElement("span", null, s.label));
     })), /*#__PURE__*/React.createElement("div", {
       className: "topbar-right"
-    }, /*#__PURE__*/React.createElement("div", {
-      className: `topbar-status${connected ? " linked" : ""}`
-    }, /*#__PURE__*/React.createElement("span", {
-      className: "topbar-dot"
-    }), /*#__PURE__*/React.createElement("span", {
-      className: "font-title",
-      title: bctx && bctx.board && bctx.board.vidPid || ""
-    }, chipName), /*#__PURE__*/React.createElement("span", {
-      className: "topbar-state"
-    }, connected ? "Linked" : "Offline")), /*#__PURE__*/React.createElement("label", {
+    }, renderPicker ? renderPicker({
+      label: chipName,
+      connected,
+      fallback: statusChip
+    }) : statusChip, /*#__PURE__*/React.createElement("label", {
       className: "topbar-auto",
       title: "Connect automatically on launch"
     }, /*#__PURE__*/React.createElement("span", {

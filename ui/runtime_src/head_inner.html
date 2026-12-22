@@ -385,7 +385,7 @@
     border-bottom: 1px solid var(--line);
   }
   .topbar-inner {
-    max-width: 1600px; margin: 0 auto;
+    max-width: 1720px; margin: 0 auto;
     height: 54px; padding: 0 20px;
     display: flex; align-items: center; gap: 16px;
   }
@@ -407,12 +407,12 @@
     transition: color 0.15s, background 0.15s, border-color 0.15s;
   }
   .topbar-tab:hover { color: var(--text); background: rgba(234,244,240,0.03); }
-  /* Nine labelled tabs + the connect cluster need the bar's full 1600 px
-     cap (measured connected: 1581 px overflowed by 3 px, 1600 px fit with no
-     slack). At or below that only the active tab keeps its label (the
+  /* Ten labelled tabs + the connect cluster need the bar's full 1720 px
+     cap (nine needed 1600 px with no slack; the Typing tab adds about
+     100 px). Below that only the active tab keeps its label (the
      others show the icon, label in the tooltip), so the Pair / zoom / gear
      cluster stays on screen down to the 1160 px minimum window. */
-  @media (max-width: 1600px) {
+  @media (max-width: 1719px) {
     .topbar-tab:not(.on) > span { display: none; }
   }
   .topbar-tab.on {
@@ -437,6 +437,9 @@
     letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-faint);
   }
   .topbar-status.linked .topbar-state { color: color-mix(in srgb, var(--good) 85%, transparent); }
+  /* The status chip doubling as the board picker has a chevron; near the
+     minimum window the dot and the Connected button already say the state. */
+  @media (max-width: 1279px) { button.topbar-status .topbar-state { display: none; } }
   .topbar-auto {
     display: flex; align-items: center; gap: 6px;
     height: 34px; padding: 0 10px; border-radius: 11px;

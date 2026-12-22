@@ -49,7 +49,7 @@
     slug: "aula-win68-he",
     name: "Aula WIN 68 HE",
     form: "65%",
-    status: "bringup"
+    status: "reported"
   }, {
     slug: "aula-mini60he-pro",
     name: "Aula Mini 60 HE Pro (wired)",
@@ -60,10 +60,29 @@
     name: "Aula Mini 60 HE Pro (2.4GHz)",
     form: "60%",
     status: "supported"
+  }, {
+    slug: "aula-f75-he",
+    name: "AULA F75 HE (wired)",
+    form: "75%",
+    status: "bringup"
+  }, {
+    slug: "aula-f75-he-24g",
+    name: "AULA F75 HE (2.4GHz dongle)",
+    form: "75%",
+    status: "bringup"
+  }, {
+    slug: "aula-win68he-max",
+    name: "Aula WIN 68 HE Max",
+    form: "65%",
+    status: "bringup"
   }];
-  const STATUS_LABEL = {
-    supported: "Supported",
-    bringup: "Bring-up"
+
+  /* The label under each board: the board picker's own (components/board-picker.jsx), so the two pickers say
+     the same thing. Looked up at render time; "Supported" where the picker shows no label. */
+  const supportText = b => {
+    const picker = window.AetherBoardPicker;
+    const tag = picker && picker.supportLabel ? picker.supportLabel(b) : b.status === "supported" ? null : b.status === "reported" ? "Reported by owners" : "Preview";
+    return tag || "Supported";
   };
 
   /* The boards the wizard offers = registry entries the registry says may be
@@ -148,7 +167,7 @@
         opacity: 0.7,
         marginBottom: 16
       }
-    }, "Every board listed here has a decoded protocol \u2014 Aether can drive it today. More are being brought up. Don't see yours?", " ", /*#__PURE__*/React.createElement("a", {
+    }, "Aether can drive every board listed here. Reported by owners: owners use it with Aether, the maintainer has not tested it. Preview: nobody has run Aether on it yet. Don't see yours?", " ", /*#__PURE__*/React.createElement("a", {
       href: BOARD_ISSUE_URL,
       target: "_blank",
       rel: "noopener noreferrer",
@@ -202,7 +221,7 @@
           color: b.status === "supported" ? "var(--accent)" : "var(--text-dim)",
           border: "1px solid var(--line)"
         }
-      }, STATUS_LABEL[b.status] || b.status)));
+      }, supportText(b))));
     })), detected.length > 0 && /*#__PURE__*/React.createElement("div", {
       className: "glass",
       style: {

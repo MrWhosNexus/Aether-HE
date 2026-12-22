@@ -403,6 +403,130 @@ function StatsWidget() {
   );
 }
 
+/* ===== Original keyboard state widget =====
+   Aether saves the keyboard's own state automatically right before it first
+   changes the board (key layers, macros, actuation, colours). This card shows
+   that and restores it, or undoes the last restore. Bridge: backup_status() /
+   restore_original(true) / undo_restore_original(true); both restores need the
+   boolean true. Renders nothing without the bridge or on boards that cannot
+   take a snapshot. Only the strings below are ever shown. */
+const origDate = (ms) => {
+  const d = new Date(Number(ms));
+  return isNaN(d.getTime()) ? "" : d.toLocaleDateString();
+};
+function OriginalStateWidget() {
+  const [st, setSt] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [confirm, setConfirm] = useState("");   // "" | "restore" | "undo"
+  const [res, setRes] = useState(null);
+  const [err, setErr] = useState("");
+  const alive = useRef(true);
+
+  const refresh = () => {
+    const api = window.pywebview?.api;
+    if (!api || !api.backup_status) return;
+    api.backup_status().then(r => {
+      if (alive.current && r && r.ok) setSt(r);
+    }).catch(() => {});
+  };
+  useEffect(() => {
+    alive.current = true;
+    refresh();
+    const id = setInterval(refresh, 5000);
+    return () => { alive.current = false; clearInterval(id); };
+  }, []);
+  useEffect(() => {
+    if (!confirm) return undefined;
+    const id = setTimeout(() => setConfirm(""), 4000);
+    return () => clearTimeout(id);
+  }, [confirm]);
+
+  const run = async (kind) => {
+    if (confirm !== kind) { setConfirm(kind); return; }
+    setConfirm(""); setErr(""); setRes(null); setBusy(true);
+    const api = window.pywebview?.api;
+    const fn = kind === "restore" ? api?.restore_original : api?.undo_restore_original;
+    if (!fn) { setBusy(false); return; }
+    try {
+      const r = await fn.call(api, true);
+      setRes(r || null);
+      if (!(r && r.ok) && !(r && Array.isArray(r.failed) && r.failed.length)) {
+        setErr((r && r.error) || "failed");
+      }
+    } catch (e) { setErr(String(e)); }
+    setBusy(false);
+    refresh();
+  };
+
+  if (!window.pywebview?.api?.backup_status) return null;
+  if (!st || !st.supported) return null;
+
+  const o = st.original;
+  const safety = Array.isArray(st.safety) ? st.safety : [];
+  const btn = "px-2.5 h-8 rounded-md border bg-white/[0.02] font-display text-[10.5px] uppercase tracking-[0.16em] disabled:opacity-40 disabled:cursor-not-allowed";
+  const idle = "border-[var(--line)] text-[var(--text-dim)] hover:border-rose-400/40 hover:text-rose-300";
+  const armed = "border-rose-400/50 text-rose-300";
+  const failed = res && Array.isArray(res.failed) ? res.failed : [];
+  const notCovered = res && Array.isArray(res.notRestorable) ? res.notRestorable : [];
+  const restoredN = res && Array.isArray(res.restored) ? res.restored.length : 0;
+  const macros = o ? Number(o.macros) || 0 : 0;
+
+  return (
+    <div>
+      <div className="font-display text-[11px] uppercase tracking-[0.18em] text-[var(--text-dim)] mb-3">
+        Original keyboard state
+      </div>
+      {o ? (
+        <div className="font-mono text-[10px] text-[var(--text-faint)] leading-relaxed">
+          {`Saved ${origDate(o.created)}, ${macros} macro${macros === 1 ? "" : "s"}`}
+        </div>
+      ) : st.damaged ? (
+        <div className="font-mono text-[10px] text-rose-300/90 leading-relaxed">{String(st.damaged)}</div>
+      ) : (
+        <div className="font-mono text-[10px] text-[var(--text-faint)] leading-relaxed">
+          Not saved yet: it is taken automatically right before Aether first changes this keyboard
+          {st.pending ? `. ${String(st.pending)}` : ""}
+        </div>
+      )}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button onClick={() => run("restore")} disabled={busy || !st.connected || !o}
+          className={`${btn} ${confirm === "restore" ? armed : idle}`}>
+          {busy ? "Restoring..." : confirm === "restore"
+            ? "Click again to confirm: this rewrites key layers, macros, actuation and colours"
+            : "Restore original state"}
+        </button>
+        {safety.length > 0 && (
+          <button onClick={() => run("undo")} disabled={busy || !st.connected}
+            className={`${btn} ${confirm === "undo" ? armed : idle}`}>
+            {busy ? "Restoring..." : confirm === "undo"
+              ? "Click again to confirm: this rewrites key layers, macros, actuation and colours"
+              : "Undo last restore"}
+          </button>
+        )}
+      </div>
+      {res && res.ok && (
+        <div className="mt-2 font-mono text-[10px] text-[var(--text-dim)] leading-relaxed">
+          {`Restored ${restoredN} table${restoredN === 1 ? "" : "s"}`}
+        </div>
+      )}
+      {failed.length > 0 && (
+        <div className="mt-2 font-mono text-[10px] text-rose-300/90 leading-relaxed">
+          {failed.map((f, i) => (
+            <div key={i}>{`${String(f && f.table)}: ${String(f && f.reason)}`}</div>
+          ))}
+          {res && res.error && <div>{String(res.error)}</div>}
+        </div>
+      )}
+      {err && <div className="mt-2 font-mono text-[10px] text-rose-300/90">{err}</div>}
+      {notCovered.length > 0 && (
+        <div className="mt-3 font-mono text-[10px] text-[var(--text-faint)] leading-relaxed">
+          {`Not covered: ${notCovered.map(String).join(", ")}`}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* ===== Games widget =====
    Discord-style game detection (games.py). Every 3 s Aether checks which
    programs run, matches them against Discord's public game list (downloaded,
@@ -806,6 +930,7 @@ const SETTINGS_WIDGETS = [
   { id: "about",    title: "About/Update",  default: { x: 440, y: 432, w: 340, h: 320 }, min: { w: 280, h: 240 }, render: AboutWidget },
   { id: "system",   title: "System",        default: { x: 800, y: 32,  w: 360, h: 300 }, min: { w: 300, h: 220 }, render: SystemWidget },
   { id: "stats",    title: "Key statistics", default: { x: 800, y: 352, w: 360, h: 260 }, min: { w: 300, h: 200 }, render: StatsWidget },
+  { id: "original",  title: "Original keyboard state", default: { x: 40, y: 692, w: 380, h: 280 }, min: { w: 300, h: 200 }, render: OriginalStateWidget },
   { id: "games",    title: "Games",         default: { x: 800, y: 632, w: 360, h: 460 }, min: { w: 320, h: 300 }, render: GamesWidget },
 ];
 

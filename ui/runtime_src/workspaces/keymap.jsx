@@ -8,7 +8,7 @@
    and the existing keyboard.jsx KeyboardPanel for the selectable board — its
    per-key device-color/actuation styling stays byte-identical, untouched here.
    ============================================================ */
-const { useState } = React;
+const { useState, useRef } = React;
 const S = window.AetherSections || {};
 const { Chip, ToolbarButton, LayerPicker } = S;
 const KB = window.AetherKeyboard || {};
@@ -84,20 +84,34 @@ function KeyGridWidget(ctx) {
 function RemapEditorWidget(ctx) {
   const { selectedKeys, selectedKey, HID_BY_LABEL, remapSelected, resetRemapSelected } = ctx;
   const [picked, setPicked] = useState(null);
-  const [flash, setFlash] = useState(null);
-  const showFlash = (kind) => { setFlash(kind); setTimeout(() => setFlash(null), 1400); };
+  const [flash, setFlash] = useState(null);    // { ok, text }
+  const [busy, setBusy] = useState(false);
+  const flashTimer = useRef(null);
+  const showFlash = (ok, text) => {
+    clearTimeout(flashTimer.current);
+    setFlash({ ok, text });
+    flashTimer.current = setTimeout(() => setFlash(null), ok ? 1400 : 6000);
+  };
   const selectedCount = selectedKeys ? selectedKeys.size : 0;
   const curLabel = selectedKey || (selectedCount ? `${selectedCount} keys` : "None");
 
-  const doApply = () => {
-    if (!picked || !selectedCount || !remapSelected) return;
-    remapSelected(picked);
-    showFlash("applied");
+  // Success is only shown for an ok reply from the backend.
+  const doApply = async () => {
+    if (busy || !picked || !selectedCount || !remapSelected) return;
+    const n = selectedCount, to = picked;
+    setBusy(true);
+    const r = await remapSelected(to);
+    setBusy(false);
+    if (r && r.ok) showFlash(true, `✓ Remapped ${n} key${n > 1 ? "s" : ""} → ${to}`);
+    else showFlash(false, `Not remapped: ${(r && r.error) || "no reply"}`);
   };
-  const doReset = () => {
-    if (resetRemapSelected) resetRemapSelected();
-    setPicked(null);
-    showFlash("reset");
+  const doReset = async () => {
+    if (busy || !resetRemapSelected) return;
+    setBusy(true);
+    const r = await resetRemapSelected();
+    setBusy(false);
+    if (r && r.ok) { setPicked(null); showFlash(true, "↩ Restored default mapping"); }
+    else showFlash(false, `Default not restored: ${(r && r.error) || "no reply"}`);
   };
 
   return (
@@ -120,12 +134,12 @@ function RemapEditorWidget(ctx) {
       </div>
 
       <div className="flex gap-2 mb-2">
-        <button onClick={doReset}
+        <button onClick={doReset} disabled={busy}
           className="flex-1 h-9 rounded-md border border-[var(--line)] bg-white/[0.02] text-[var(--text-dim)] font-display text-[11px] uppercase tracking-[0.18em] hover:border-[color-mix(in_srgb,var(--accent)_30%,transparent)]">
           Default
         </button>
         <button
-          disabled={!picked || !selectedCount}
+          disabled={busy || !picked || !selectedCount}
           onClick={doApply}
           className={`flex-1 h-9 rounded-md border font-display text-[11px] uppercase tracking-[0.18em] transition-all
                       ${(!picked || !selectedCount)
@@ -134,10 +148,9 @@ function RemapEditorWidget(ctx) {
           Apply
         </button>
       </div>
-      <div className="h-5 mb-3 text-[11px] font-mono tracking-[0.14em]">
-        {!selectedCount && <span className="text-amber-400/80">Select a key on the Key Grid first.</span>}
-        {flash === "applied" && <span className="text-[var(--accent)]">✓ Remapped {selectedCount} key{selectedCount > 1 ? "s" : ""} → {picked}</span>}
-        {flash === "reset" && <span className="text-[var(--text-dim)]">↩ Restored default mapping</span>}
+      <div className="min-h-[20px] mb-3 text-[11px] font-mono tracking-[0.14em]" role="status">
+        {!selectedCount && !flash && <span className="text-amber-400/80">Select a key on the Key Grid first.</span>}
+        {flash && <span className={flash.ok ? "text-[var(--accent)]" : "text-rose-300"}>{flash.text}</span>}
       </div>
 
       <div className="flex flex-col gap-4">

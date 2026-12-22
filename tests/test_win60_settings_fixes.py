@@ -512,3 +512,28 @@ def test_reader_pause_is_a_no_op_without_a_running_reader():
     api._reader_users = set()
     api.driver.make_live_reader = lambda *a, **k: pytest.fail("must not create a reader")
     assert api.set_remap(["Z"], 0x05)["ok"] and api.reader is None
+
+
+def test_api_failed_remap_or_reset_leaves_the_cache_as_it_was():
+    written = []
+
+    class _D:
+        fail = False
+
+        def write_keymap(self, defaults, overrides, layer, fn, restore_indices=()):
+            if self.fail:
+                raise RuntimeError("keymap read failed")
+            written.append(dict(overrides))
+
+    driver = _D()
+    a = _api(driver)
+    assert a.set_remap(["Z"], 0x05)["ok"]
+    driver.fail = True
+    for call in (lambda: a.set_remap(["X"], 0x29), lambda: a.set_remap(["Z"], 0x29),
+                 lambda: a.reset_remap(["Z"]), lambda: a.reset_remap([])):
+        assert call()["ok"] is False
+        assert a._remaps == {90: 0x05}
+    # the next successful write carries nothing from the failed ones
+    driver.fail = False
+    assert a.set_remap(["X"], 0x04)["ok"]
+    assert written[-1] == {90: 0x05, 91: 0x04}

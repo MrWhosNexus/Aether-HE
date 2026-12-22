@@ -1,0 +1,19 @@
+[workspace]
+resolver = "2"
+members = ["aether-protocol", "aether-device", "aether-effects", "aether-stats", "aether-host", "aether-games", "aether-updater", "aether-typing", "aether-typing-c", "aether-typing-scripted", "aether-app"]
+
+[workspace.package]
+version = "0.7.0-dev"
+edition = "2021"
+license = "GPL-3.0-only"
+publish = false
+
+[profile.release]
+overflow-checks = true
+strip = true
+# The keyboard hook thread relies on catching a panic.
+panic = "unwind"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

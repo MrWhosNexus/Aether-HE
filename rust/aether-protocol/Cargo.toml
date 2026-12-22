@@ -1,0 +1,10 @@
+[package]
+name = "aether-protocol"
+description = "Aula WIN60 HE vendor HID packet builders and parsers (pure, no I/O). Port of protocol.py."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dev-dependencies]
+serde_json = { workspace = true }

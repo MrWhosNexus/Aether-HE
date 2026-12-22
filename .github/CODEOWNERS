@@ -13,6 +13,11 @@
 /tools/scan_contrib.py     @MrWhosNexus
 /tools/board_bot.py        @MrWhosNexus
 /app_web.py                @MrWhosNexus
+# The Rust app and what goes into its installer:
+/rust/                     @MrWhosNexus
+/installer-rust.iss        @MrWhosNexus
+/third_party/              @MrWhosNexus
+/.cargo/                   @MrWhosNexus
 # Local modules that tools/scan_contrib.py lets board code import:
 /boards.py                 @MrWhosNexus
 /device_state.py           @MrWhosNexus

@@ -105,8 +105,11 @@ const modeGridFor = (bl) => {
     const known = new Set(LIGHT_MODES.map(m => m.id));
     const extra = bl.modes.filter(m => !known.has(m.id)).map(m => ({
       id: m.id, label: m.name || m.id, icon: DATA_MODE_ICONS[m.id] || "▣",
+      nameUnverified: !!m.nameUnverified,
     }));
-    return extra.length ? LIGHT_MODES.concat(extra) : LIGHT_MODES;
+    const unsure = new Set(bl.modes.filter(m => m.nameUnverified).map(m => m.id));
+    const grid = LIGHT_MODES.map(m => unsure.has(m.id) ? { ...m, nameUnverified: true } : m);
+    return extra.length || unsure.size ? grid.concat(extra) : LIGHT_MODES;
   }
   return bl.modes.map(m => {
     const legacy = LIGHT_MODES.find(x => x.id === m.id);
@@ -114,6 +117,7 @@ const modeGridFor = (bl) => {
       id: m.id,
       label: m.name || (legacy && legacy.label) || m.id,
       icon: DATA_MODE_ICONS[m.id] || (legacy && legacy.icon) || "▣",
+      nameUnverified: !!m.nameUnverified,
     };
   });
 };
@@ -307,6 +311,7 @@ const buildLightCalls = (bl, s) => {
 const previewSimColor = (bl, s, idx) => {
   const colors = s.colors || [];
   if (s.pattern === "static") return colors[0];
+  if (s.pattern === "custom") return s.bgColor;           // only painted keys are lit
   const rule = modeRuleFor(bl, s.pattern);
   const legacyId = LIGHT_MODES.some(m => m.id === s.pattern);
   if (rule && s.pattern !== "custom" && (!legacyId || bl.hostEngine === false)) {
@@ -351,6 +356,10 @@ const previewKindFor = (pattern) => {
   if (pattern === "rain" || pattern === "twinkle" || pattern === "fireworks" || pattern === "frenzy" || pattern === "striation") return "rain";
   return "static";
 };
+
+/* Effect-colour slots, for the palette and for each zone. The default palette has six, and the host effects
+   use every one, so the limit must not be lower than that. The engine takes any number of colours per zone. */
+const MAX_COLORS = 6;
 
 /* ===== Effect zones panel (custom mode) — verbatim behavior from sections.jsx.
    `degraded` (Set|null): press-reactive mode ids to mark ≈ on fps-capped boards —
@@ -398,7 +407,7 @@ const ZonesPanel = ({ zones, selectedKeys, onAdd, onUpdate, onRemove, degraded }
                   )}
                 </div>
               ))}
-              {(z.colors || []).length < 4 && (
+              {(z.colors || []).length < MAX_COLORS && (
                 <button onClick={() => onUpdate(z.id, { colors: [...(z.colors || []), "#ffffff"] })}
                   className="w-7 h-7 rounded-md border-2 border-dashed border-[var(--line)] text-[var(--text-dim)] hover:border-[color-mix(in_srgb,var(--accent)_30%,transparent)] grid place-items-center text-[12px]">+</button>
               )}
@@ -601,10 +610,16 @@ function ModePickerWidget(ctx) {
                 style={ active ? { background: "var(--accent-gradient, var(--accent))" } : (musicOff ? { opacity: 0.4, cursor: "not-allowed" } : {}) }>
                 <span className="text-[12px]">{m.icon}</span> {m.label}
                 {degraded && <span className="font-mono text-[9px] opacity-70">≈</span>}
+                {m.nameUnverified && <span data-unverified className="font-mono text-[9px] opacity-70">*</span>}
               </button>
             );
           })}
         </div>
+        {modeGrid.some(m => m.nameUnverified) && (
+          <div data-unverified-note className="mt-2 font-mono text-[10px] text-[var(--text-faint)] leading-relaxed">
+            * Effect name read from the vendor driver's source, not checked on a keyboard.
+          </div>
+        )}
         {musicNote && (
           <div data-music-note className="mt-2 font-mono text-[10px] text-[var(--text-faint)] leading-relaxed">{musicNote}</div>
         )}
@@ -725,6 +740,7 @@ function ModePickerWidget(ctx) {
   );
 }
 
+
 /* ============================================================
    Widget 2 — Color Palette: effect-colors palette + presets + background color.
    ============================================================ */
@@ -752,8 +768,8 @@ function ColorPaletteWidget(ctx) {
     setColors(p);
   };
   const addSlot = () => {
-    if (palette.length >= 4) return;
-    const seeds = ["#663390","#009fa6","#a62848","#a66e14"];
+    if (palette.length >= MAX_COLORS) return;
+    const seeds = ["#663390","#009fa6","#a62848","#a66e14","#2f6fed","#3ca65a"];
     const next = seeds[palette.length] || "#a6a6a6";
     setColors([...palette, next]);
     setActiveSlot(palette.length);
@@ -776,7 +792,7 @@ function ColorPaletteWidget(ctx) {
       ) : pattern !== "custom" ? (
         <div>
           <div className="flex items-baseline justify-between mb-2">
-            <span className="font-display text-[11px] uppercase tracking-[0.22em] text-[var(--text-dim)]">Effect colors · {palette.length}/4</span>
+            <span className="font-display text-[11px] uppercase tracking-[0.22em] text-[var(--text-dim)]">Effect colors · {palette.length}/{Math.max(MAX_COLORS, palette.length)}</span>
             <div className="flex items-center gap-3">
               {palette.length > 0 && (
                 <button onClick={() => setColors([])}
@@ -814,7 +830,7 @@ function ColorPaletteWidget(ctx) {
                 </div>
               );
             })}
-            {palette.length < 4 && (
+            {palette.length < MAX_COLORS && (
               <button onClick={addSlot}
                 className="flex-1 min-w-0 h-16 rounded-2xl border-2 border-dashed border-[var(--line)] bg-white/[0.02] text-[var(--text-dim)] hover:border-[color-mix(in_srgb,var(--accent)_30%,transparent)] hover:bg-white/[0.04] hover:text-white grid place-items-center transition-all">
                 <span className="flex items-center gap-1.5 font-display text-[11px] uppercase tracking-[0.18em]">

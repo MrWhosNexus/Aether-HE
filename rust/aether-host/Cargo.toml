@@ -1,0 +1,21 @@
+[package]
+name = "aether-host"
+description = "OS side of the bridge: WASAPI music capture, system sensors (CPU/RAM/GPU), virtual gamepad (ViGEmBus). Ports of music.py's capture thread, overlays.py's samplers and gamepad.py's Windows path."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+aether-effects = { path = "../aether-effects" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = "0.10.9"
+
+[build-dependencies]
+sha2 = "0.10.9"
+
+[target.'cfg(windows)'.dependencies]
+wasapi = "0.19"
+vigem-client = "=0.1.4"
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_System_SystemInformation", "Win32_System_Registry", "Win32_UI_Shell"] }

@@ -86,6 +86,30 @@ Aether runs locally and does not collect telemetry. See [PRIVACY.md](PRIVACY.md)
 Large parts of this project were written with AI assistance. See
 [AI_DISCLOSURE.md](AI_DISCLOSURE.md).
 
+## Typing assist (makes-sense)
+
+The typing assist's word completion and typo fixes run a small model and its decision rules taken from the
+makes-sense keyboard (https://github.com/narasim-teja/halo, commit `197ccdf4cb75ca472892194ec503da7a52685701`,
+Copyright (c) 2026 White Circle, PBC).
+
+- The **C code** (`third_party/makes_sense/`, unmodified) is under the **Halo License**: Apache-2.0 plus supplemental
+  terms about paid "Training as a Service" offerings and very large companies. See
+  `third_party/makes_sense/LICENSE`, with `APACHE-2.0.txt` beside it. Aether is not such an offering.
+  This includes `third_party/makes_sense/test/fake_model.c`, upstream's scripted test model, which only a dev-only test
+  crate (`rust/aether-typing-scripted`) compiles and which is not part of any build of the app.
+- The **model weights, guard and word list** (`makes-sense/keyboard-36kb` on Hugging Face) are under
+  **Apache-2.0**, per the model card.
+
+**For the owner to decide (not legal advice):** Aether itself is `GPL-3.0-only`. The Halo License's Supplemental Terms
+(section 5) say a distributor may not license the Work or Derivative Works on terms that omit or conflict with those
+terms, and that a complete copy of the Halo License must travel with every distribution. GPL-3.0 section 10 forbids
+adding further restrictions to what GPL code grants. Whether the Supplemental Terms are "further restrictions" for
+a combined work that links this C code into the GPL program is a licensing question this note does not settle;
+until it is answered, check it before publishing a release that includes the typing assist. The Halo License text is
+shipped in `third_party/makes_sense/` and the installer puts both licence texts under `legal\` (`installer-rust.iss`); the GPL/Halo question above stays open for the owner.
+
+The keys you type with the assist on stay in the app's memory: they are not saved, logged or sent anywhere.
+
 ## Third-party software
 
 Aether bundles open-source components under their own licenses; see
