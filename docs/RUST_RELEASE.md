@@ -1,20 +1,24 @@
 # Shipping the Rust app as 0.7.0
 
 Goal: people running the Python app (0.6.5) on Windows get the Rust app through the updater they
-already have. Written 2026-12-22. Nothing described here has been run on GitHub yet.
+already have. Written 2026-12-22. The workspace tests have run on GitHub, but the installer job has
+not.
 
 ## Would the upgrade work as things stand?
 
-**No.** Three things stand in the way:
+**Not proven.** The things that blocked it in the repository are dealt with:
 
-1. No ViGEmBus SHA-256 is pinned, so the installer job fails on purpose. The repository records no
-   hash for that file, and GitHub publishes no digest for it either.
-2. `.github/workflows/rust.yml` is not on the `main` branch on GitHub, so there is nothing to run
-   there yet.
-3. The version is still `0.7.0-dev`.
+1. The ViGEmBus SHA-256 is pinned in `.github/workflows/rust.yml`.
+2. The version is `0.7.0`.
+3. `.github/workflows/rust.yml` reaches `main` with the merge of this branch. Until then there is
+   nothing to run there.
 
-After the steps below, the offline evidence says a 0.6.5 Windows install will see the release,
+The offline evidence says a 0.6.5 Windows install will see the release once it is marked latest,
 download it, check it and run it. No one has done that upgrade on a real PC.
+
+0.7.0 is first published as a GitHub pre-release, which updaters ignore. It is then tested over
+0.6.5 on a real PC, and only after that the same release is switched to latest with
+`gh release edit v0.7.0 --prerelease=false --latest`.
 
 ## What the 0.6.5 updater expects
 
@@ -63,7 +67,7 @@ The Rust job builds Windows only. When 0.7.0 becomes the latest release:
 
 ### 1. Pin the ViGEmBus hash
 
-On a Windows PC, download
+Done on 2026-12-28. To check the pinned hash again, or to pin a new one, on a Windows PC download
 `https://github.com/nefarius/ViGEmBus/releases/download/v1.22.0/ViGEmBus_1.22.0_x64_x86_arm64.exe`
 and run:
 
@@ -73,19 +77,21 @@ Get-AuthenticodeSignature .\ViGEmBus_1.22.0_x64_x86_arm64.exe | Format-List Stat
 Get-FileHash .\ViGEmBus_1.22.0_x64_x86_arm64.exe -Algorithm SHA256
 ```
 
-GitHub listed the file as 6278576 bytes on 2026-12-22. Continue only if the size matches, the
-signature status is `Valid` and the signer is the driver's publisher. Put the hash into
-`VIGEMBUS_SHA256` in `.github/workflows/rust.yml`.
+The file is 6278576 bytes and its signature is `Valid`, signed by Nefarius Software Solutions
+e.U. Continue only if both still hold. The hash goes into `VIGEMBUS_SHA256` in
+`.github/workflows/rust.yml`.
 
 ### 2. Set the version
 
-1. In `rust/Cargo.toml`, set `[workspace.package] version = "0.7.0"`.
-2. Update the lock file, or the `--locked` build stops:
-   `cargo update --workspace --manifest-path rust/Cargo.toml`
-3. Set the default `MyAppVersion` in `installer-rust.iss` to `0.7.0`. The job passes the version
+Done for 0.7.0:
+
+1. `[workspace.package] version` in `rust/Cargo.toml` is `0.7.0`.
+2. The lock file is updated to match, or the `--locked` build would stop
+   (`cargo update --workspace --manifest-path rust/Cargo.toml`).
+3. The default `MyAppVersion` in `installer-rust.iss` is `0.7.0`. The job passes the version
    from Cargo, so this only affects builds made by hand.
-4. `tools/updater_compat` asserts that both files say `0.7.0-dev`
-   (`default_version_has_dev_suffix`, `version_has_dev_suffix`). Update those two checks.
+4. `tools/updater_compat` asserts that both files say `0.7.0`
+   (`default_version_is_release`, `version_is_release`).
 
 A build that still says `-dev` or `-rc` compares as equal to `0.7.0` and will never be offered the
 final release. Do not hand such a build to anyone who should later update.
@@ -115,7 +121,8 @@ Get-FileHash rust-0.7.0\AetherHE-Setup.exe -Algorithm SHA256
 ```
 
 Compare the hash with `SHA256SUMS.txt`, and check the commit and version in `BUILD-INFO.txt`.
-Then, on a PC that has 0.6.5 installed:
+Then, on a PC that has 0.6.5 installed (this may wait for step 6 and use the pre-release asset,
+which is the same file):
 
 ```powershell
 rust-0.7.0\AetherHE-Setup.exe /SILENT /NOCANCEL
@@ -130,23 +137,32 @@ through `docs/HARDWARE_TEST_CHECKLIST.md`.
 Make a draft first, so nothing reaches users while you look at it. Upload only the setup file.
 
 ```powershell
-gh release create v0.7.0 rust-0.7.0\AetherHE-Setup.exe --target <commit-sha> --title "AETHER HE 0.7.0" --draft --notes-file <notes.md>
+gh release create v0.7.0 rust-0.7.0\AetherHE-Setup.exe --target <commit-sha> --title "AETHER HE 0.7.0" --draft --prerelease --notes-file <notes.md>
 gh release view v0.7.0 --json isDraft,isPrerelease,assets
 ```
 
-The asset must be named `AetherHE-Setup.exe`, have the size of your tested file, and a `digest`
-equal to `sha256:` plus its line in `SHA256SUMS.txt`. Then publish:
+The asset must be named `AetherHE-Setup.exe`, have the size of the artifact file, and a `digest`
+equal to `sha256:` plus its line in `SHA256SUMS.txt`. Then publish it as a pre-release, which
+updaters ignore:
 
 ```powershell
-gh release edit v0.7.0 --draft=false --latest
+gh release edit v0.7.0 --draft=false --prerelease
 ```
 
 `release.yml` now runs for the new tag and fails at "Release tag must match version.py". Check
 that the release still holds one asset with the same digest.
 
+Install that asset over 0.6.5 on a real PC and make step 5's checks. Only when it passes, run:
+
+```powershell
+gh release edit v0.7.0 --prerelease=false --latest
+```
+
+This offers 0.7.0 to every 0.6.5 Windows user.
+
 ### 7. Confirm
 
-On a second PC with 0.6.5, use Settings, "Check for updates", and install from there.
+After the switch to latest, on a second PC with 0.6.5, use Settings, "Check for updates", and install from there.
 
 If something is wrong, mark `v0.6.5` as latest again (`gh release edit v0.6.5 --latest`). That
 stops further upgrades. It does not downgrade anyone, because both updaters only move forward, so

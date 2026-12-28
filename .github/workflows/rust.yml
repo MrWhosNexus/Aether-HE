@@ -56,11 +56,11 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 45
     env:
-      # SHA-256 of ViGEmBus_1.22.0_x64_x86_arm64.exe. NOT SET: the repository
-      # records no hash for this file and GitHub publishes no digest for it, so
-      # this job fails until the owner writes one here (docs/RUST_RELEASE.md,
-      # step 1). Change it only in a reviewed commit.
-      VIGEMBUS_SHA256: ""
+      # SHA-256 of the official v1.22.0 ViGEmBus_1.22.0_x64_x86_arm64.exe, taken
+      # 2026-12-28 after checking its size (6278576 bytes) and a Valid
+      # Authenticode signature by Nefarius Software Solutions e.U.
+      # (docs/RUST_RELEASE.md, step 1). Change it only in a reviewed commit.
+      VIGEMBUS_SHA256: "89220a7865076b342892f98865f3499fb7c4cfd673159e89d352c360fd014c6a"
     defaults:
       run:
         shell: pwsh

@@ -991,12 +991,12 @@ def inspect_packaging_files() -> dict[str, Any]:
             "vigem_guarded_by_fileexists": (
                 r'#if FileExists("vendor\ViGEmBus_Setup.exe")' in installer_rust_text
             ),
-            "default_version_has_dev_suffix": (
-                '#define MyAppVersion     "0.7.0-dev"' in installer_rust_text
+            "default_version_is_release": (
+                '#define MyAppVersion     "0.7.0"' in installer_rust_text
             ),
         },
         "rust_workspace": {
-            "version_has_dev_suffix": 'version = "0.7.0-dev"' in cargo_ws,
+            "version_is_release": 'version = "0.7.0"' in cargo_ws,
             "bin_name_is_aether_he": 'name = "aether-he"' in cargo_app,
             "calls_macos_note_launch": "macos_note_launch()" in main_rs,
             # The healthy marker is written when the PAGE reports its UI mounted, not by

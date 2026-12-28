@@ -2,7 +2,7 @@
 ; Compile with ISCC.exe installer-rust.iss. Override MyAppVersion and MyAppBinary with /D.
 
 #ifndef MyAppVersion
-#define MyAppVersion     "0.7.0-dev"
+#define MyAppVersion     "0.7.0"
 #endif
 #ifndef MyAppBinary
 #define MyAppBinary      "rust\target\release\aether-he.exe"

@@ -3,7 +3,7 @@ resolver = "2"
 members = ["aether-protocol", "aether-device", "aether-effects", "aether-stats", "aether-host", "aether-games", "aether-updater", "aether-typing", "aether-typing-c", "aether-typing-scripted", "aether-app"]
 
 [workspace.package]
-version = "0.7.0-dev"
+version = "0.7.0"
 edition = "2021"
 license = "GPL-3.0-only"
 publish = false
