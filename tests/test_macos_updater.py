@@ -117,17 +117,24 @@ def test_unfinished_upload_is_ignored(monkeypatch):
     assert updater._pick_asset_full([pending], "macos") is None
 
 
+def _set_home(monkeypatch, path):
+    """expanduser reads HOME on POSIX and USERPROFILE on Windows: set both."""
+    monkeypatch.setenv("HOME", str(path))
+    monkeypatch.setenv("USERPROFILE", str(path))
+
+
 def test_download_dir_prefers_downloads_folder(monkeypatch, tmp_path):
     """A temp dir is a file the user cannot find; ~/Downloads is where they look."""
-    monkeypatch.setenv("HOME", str(tmp_path))
+    _set_home(monkeypatch, tmp_path)
     (tmp_path / "Downloads").mkdir()
-    assert updater._download_dir("macos") == str(tmp_path / "Downloads")
+    assert os.path.normpath(updater._download_dir("macos")) == \
+        os.path.normpath(str(tmp_path / "Downloads"))
 
 
 def test_download_dir_falls_back_when_no_downloads_folder(monkeypatch, tmp_path):
-    monkeypatch.setenv("HOME", str(tmp_path))
+    _set_home(monkeypatch, tmp_path)
     got = updater._download_dir("macos")
-    assert got != str(tmp_path / "Downloads")
+    assert os.path.normpath(got) != os.path.normpath(str(tmp_path / "Downloads"))
     assert os.path.isdir(got)
 
 

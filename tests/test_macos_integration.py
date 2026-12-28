@@ -74,16 +74,21 @@ def test_macos_reason_records_the_measured_entitlement(monkeypatch):
 def api(monkeypatch, tmp_path):
     """An Api instance with HOME redirected, so we never touch the real
     ~/Library/LaunchAgents."""
+    # expanduser reads HOME on POSIX and USERPROFILE on Windows: set both.
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    if not hasattr(os, "getuid"):             # Windows: the launchctl domain
+        monkeypatch.setattr(os, "getuid", lambda: 501, raising=False)
     import app_web
     a = app_web.Api.__new__(app_web.Api)      # no __init__: no device, no threads
     return a
 
 
 def test_launch_agent_path_is_under_home(api, tmp_path):
-    p = api._launch_agent_path()
-    assert p.startswith(str(tmp_path))
-    assert p.endswith("/Library/LaunchAgents/io.github.mrwhosnexus.AetherHE.plist")
+    p = os.path.normpath(api._launch_agent_path())
+    assert p.startswith(os.path.normpath(str(tmp_path)))
+    assert p.endswith(os.path.normpath(
+        "/Library/LaunchAgents/io.github.mrwhosnexus.AetherHE.plist"))
 
 
 def test_autostart_absent_when_no_plist(api, monkeypatch):
