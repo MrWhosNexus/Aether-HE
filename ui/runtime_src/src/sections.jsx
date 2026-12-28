@@ -81,9 +81,9 @@ const Chip = ({ children, color = "slate" }) => {
 
 /* ===== Layer pill (Default Layer / Fn Layer) ===== */
 const LayerPicker = ({ layer, setLayer }) => (
-  <div className="flex flex-col gap-2 mr-6">
+  <div className="flex flex-wrap gap-2">
     {["default", "fn"].map(l => (
-      <button key={l} onClick={() => setLayer(l)}
+      <button key={l} onClick={() => setLayer(l)} aria-pressed={layer === l}
         className={`px-3.5 h-9 rounded-md font-display text-[11.5px] uppercase tracking-[0.14em] border transition-all
                     ${layer === l
                       ? "bg-[var(--accent)] border-[var(--accent)] text-[var(--accent-fg)] shadow-[0_0_18px_var(--accent-glow)]"
@@ -1620,7 +1620,7 @@ const GamepadSection = ({ connected, enabled, onToggle, map, onApplyMap, default
 window.AetherSections = {
   // Shared primitives + telemetry parts, exported so workspace files (desktop
   // widget bodies) can reuse them byte-identically instead of re-implementing.
-  Slider, Chip, SubTabs, SwitchRender, ToolbarButton, updateDownloadedText,
+  Slider, Chip, SubTabs, SwitchRender, ToolbarButton, LayerPicker, updateDownloadedText,
   KeymapSection: React.memo(KeymapSection, (prev, next) => (
     prev.selectedKey === next.selectedKey &&
     prev.selectedCount === next.selectedCount &&

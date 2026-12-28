@@ -274,3 +274,23 @@ def test_built_page_lands_on_the_dashboard():
                     reason="Phase 6 (status on keys) not built yet")
 def test_phase6_overlay_bridge_matches_the_dashboard_contract():
     assert callable(app_web.Api.get_overlays) and callable(app_web.Api.set_overlay)
+
+
+def test_auto_tune_message_is_red_only_when_it_failed():
+    """The empty line used to carry the red class, so a success faded in from red."""
+    line = next(x for x in _read("workspaces", "dashboard.jsx").splitlines() if "st.msg" in x)
+    assert 'st.tone === "bad" ? "text-rose-300/90"' in line
+    assert line.rstrip().endswith('"text-[var(--accent)]"}`}>{st ? st.msg : ""}</span>')
+
+
+def test_every_shared_part_the_keymap_page_uses_is_exported():
+    names = re.search(r"const \{([^}]*)\} = S;", _read("workspaces", "keymap.jsx")).group(1)
+    exports = _code(_read("src", "sections.jsx").split("window.AetherSections = {")[1])
+    for name in (n.strip() for n in names.split(",")):
+        assert re.search(rf"\b{name}\b", exports), f"{name} is not exported by sections.jsx"
+
+
+def test_remap_is_not_sent_while_the_fn_layer_is_picked():
+    src = _code(_read("workspaces", "keymap.jsx"))
+    assert 'const fnPicked = layer === "fn";' in src
+    assert "if (busy || fnPicked || !picked" in src and "if (busy || fnPicked || !resetRemapSelected" in src
