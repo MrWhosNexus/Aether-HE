@@ -113,7 +113,9 @@ def _pick_asset_full(assets, kind):
                         "size": a.get("size"), "sha256": sha}
         return None
     if kind == "windows":
-        return find("setup", ".exe") or find(".exe")
+        # AetherCapture.exe is the diagnostic tool published beside the app; it
+        # is never an update, even when it is the only .exe.
+        return find("setup", ".exe") or find(".exe", exclude=("aethercapture",))
     if kind in ("flatpak", "linux"):
         return find(".flatpak")
     if kind == "macos":

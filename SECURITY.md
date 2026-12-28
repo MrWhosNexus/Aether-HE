@@ -48,6 +48,37 @@ GitHub release before running it.
   ([.github/CODEOWNERS](.github/CODEOWNERS)).
 - The local service binds to `127.0.0.1` only.
 
+## Aether Capture (problem reports)
+
+The separate diagnostic tool (`capture_tool/`, Windows only) writes to a
+keyboard only if all of these hold, and otherwise only reads:
+
+- **Let the tool ask the board read-only questions** is ticked (it is by
+  default; untick it to keep the capture passive; `--cli` sends nothing);
+- the picked device's USB product string matches its registry entry. VID:PID
+  alone is not enough, and boards whose entry has no `productString` (including
+  the wired MINI 60 HE PRO) are never written to;
+- Aether is not running, and exactly one such board is attached.
+
+What is then sent:
+
+- the driver's `DIAG_PROBES` allowlist. Win60 protocol: `device_info`,
+  `read_init_info`, `read_max_trigger_travel`, `read_switch_list`. MINI 60:
+  `get_lighting`, `get_actuation`. Every other driver: none, so nothing is sent;
+- on boards with a live travel stream, the frames that turn it on for the
+  capture and off again when it stops.
+
+Every frame passes a guard before it reaches the device: factory reset, trigger
+reset, calibration start and flash are refused, and feature reports are never
+sent.
+
+Limitation: if Aether runs as administrator and the tool does not, the tool
+reports it as not running. Close Aether first.
+
+A diagnostic zip from someone else is untrusted input.
+[tools/diag_report.py](tools/diag_report.py) reads it in memory and strips
+control characters from what it prints; do not extract or open it by hand.
+
 Static checks are a filter in front of human review, not a sandbox. Treat
 builds from forks as untrusted, and install Aether only from this repository's
 releases.

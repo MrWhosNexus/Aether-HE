@@ -199,6 +199,7 @@ class Mini60Driver(BoardDriver):
     # Dead zones live in the global 0x11/0x21 config table — per-key
     # semantics are impossible on this hardware.
     DEADBAND_SCOPE = "global"
+    DIAG_PROBES = ("get_lighting", "get_actuation")
 
     #: Macro limits (0x15/0x25 address space: 100 directory slots, u16
     #: word count, u16 LE delays; play modes per key_record_macro).
