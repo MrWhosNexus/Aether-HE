@@ -55,6 +55,8 @@ enum Req {
     Heartbeat,
     DeviceInfo,
     FnKeys,
+    /// Open or close the key-travel stream: changes nothing on the board, so it is not a write.
+    TravelStream,
     WritePaged { name: String, stride: usize, page: usize, data: Vec<u8> },
     WriteTrigger { mode: u8, keys: Vec<usize>, travel: u16, interval1: u16, interval2: u16 },
     Other,
@@ -80,6 +82,14 @@ fn decode(r: &[u8]) -> Req {
         let end = (6 + b(4) as usize).min(r.len());
         r.get(6..end).unwrap_or(&[]).to_vec()
     };
+    // Only the exact frames of `build_open_trigger_test` (a key mask in body 6..28) and
+    // `build_close_trigger_test`; anything else stays an unknown write.
+    let zero_from = |i: usize| r.len() == proto::REPORT_LEN && r[i + 1..].iter().all(|&x| x == 0);
+    let travel_stream = (b(0), b(1), b(2), b(3), b(4)) == (33, 0, 0, 0, 24)
+        && ((b(5) == 2 && zero_from(28)) || (b(5) == 3 && zero_from(6)));
+    if travel_stream {
+        return Req::TravelStream;
+    }
     match (b(0), b(1)) {
         (24, 128) => Req::ReadPaged(paged("keymap.base", 24, 128, KEYMAP_PAGE)),
         (24, 130) => Req::ReadPaged(paged("keymap.fn", 24, 130, KEYMAP_PAGE)),
@@ -325,7 +335,7 @@ impl Inner {
                 }
                 vec![report(&body)]
             }
-            Req::WritePaged { .. } | Req::WriteTrigger { .. } | Req::Other => vec![],
+            Req::WritePaged { .. } | Req::WriteTrigger { .. } | Req::TravelStream | Req::Other => vec![],
         }
     }
 
@@ -423,6 +433,7 @@ impl Inner {
                 })?;
                 Ok(vec![])
             }
+            Req::TravelStream => Ok(vec![]),
             Req::Other => {
                 self.record_write("other".to_string(), None, |_| true)?;
                 Ok(vec![])
@@ -832,6 +843,28 @@ mod tests {
         assert_eq!(board.write_kinds(), ["other"]);
         assert_eq!(board.write_log().len(), 2);
         assert_eq!(board.table("keymap.base"), FakeBoard::new(&KEYS).table("keymap.base"));
+    }
+
+    #[test]
+    fn only_the_exact_travel_stream_frames_are_not_writes() {
+        let (board, d) = setup();
+        d.open_trigger_test(&KEYS).unwrap();
+        d.close_trigger_test().unwrap();
+        assert!(board.write_log().is_empty(), "{:?}", board.write_log());
+
+        let open = proto::build_open_trigger_test(&[22]).unwrap();
+        let close = proto::build_close_trigger_test();
+        let mut link = board.link();
+        // The neighbouring sub-command (reset every key's actuation), and each frame with a stray byte.
+        let mut stray_open = open;
+        stray_open[40] = 1;
+        let mut stray_close = close;
+        stray_close[10] = 1;
+        for report in [proto::build_reset_trigger(), stray_open, stray_close] {
+            board.clear_log();
+            link.write(&report).unwrap();
+            assert_eq!(board.write_kinds(), ["other"], "{:02x?}", &report[..12]);
+        }
     }
 
     #[test]

@@ -3988,6 +3988,8 @@ mod tests {
         let f = lights_fixture("typing-paint-while-on");
         assert_eq!(f.enable()["ok"], true);
         f.b.typing_event(TypingEvent::Lights(vec![]));
+        // A frame must have reached the board, or its paint is untouched and nothing needs restoring.
+        wait_frame(&f, |frame| !frame.is_empty());
         let km = keymap();
         let a = km.index_of_code["A"] as i64;
         let r = f.b.call("set_custom_colors", &[json!({"A": [1, 2, 3]}), json!(4), json!(4)]);
