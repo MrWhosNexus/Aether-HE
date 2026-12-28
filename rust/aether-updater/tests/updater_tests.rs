@@ -1367,9 +1367,12 @@ fn macho_and_plist_parsers_handle_thin_fat_xml_and_binary() {
     fs::create_dir_all(exe_in_app.parent().unwrap()).unwrap();
     fs::write(&exe_in_app, b"").unwrap();
     assert!(resolve_macos_bundle(&exe_in_app, false).is_none());
+    // The resolver returns a canonical path; the temp dir may not be one (`RUNNER~1` on
+    // Windows CI, `/var` -> `/private/var` on macOS), so compare both sides canonicalized.
+    let bundle = resolve_macos_bundle(&exe_in_app, true).expect("bundle");
     assert_eq!(
-        resolve_macos_bundle(&exe_in_app, true),
-        Some(dir.path().join("Applications").join("AetherHE.app"))
+        fs::canonicalize(bundle).unwrap(),
+        fs::canonicalize(dir.path().join("Applications").join("AetherHE.app")).unwrap()
     );
 }
 
