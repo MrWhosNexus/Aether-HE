@@ -1,0 +1,16 @@
+﻿# Link the MSVC C runtime statically (/MT) so aether-he.exe does not import
+# VCRUNTIME140.dll / VCRUNTIME140_1.dll / api-ms-win-crt-*. installer-rust.iss
+# ships no VC++ redistributable, so a PC without it could not start the app.
+#
+# Location: cargo reads .cargo/config.toml from the CURRENT DIRECTORY upwards,
+# not from the manifest's folder. The installer builds from the repo root
+# (`cargo build --manifest-path rust\Cargo.toml ...`) and developers run
+# `cd rust && cargo ...`; a repo-root file is found by both (rust/ searches up).
+#
+# Caveat: setting `rustflags` here replaces any RUSTFLAGS-less default but is
+# itself overridden by the RUSTFLAGS env var / build.rustflags in a
+# higher-priority config, so do not set those without repeating this flag.
+# Check with: python tools/pe_imports.py rust/target/release/aether-he.exe
+#   --fail-on "vcruntime*" "api-ms-win-crt-*"
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

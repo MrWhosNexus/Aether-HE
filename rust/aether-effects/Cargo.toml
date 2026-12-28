@@ -1,0 +1,12 @@
+[package]
+name = "aether-effects"
+description = "Host-driven per-key lighting engine (port of effects.py): frame generators, zones, overlay compositing."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+realfft = "3"

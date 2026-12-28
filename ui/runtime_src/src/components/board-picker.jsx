@@ -4,8 +4,9 @@
 
    Lists every board the registry OFFERS (`offered`, resolved from
    `offerInUi`) — the same flag the setup wizard reads — whether or not the
-   hardware is plugged in right now. Renders NOTHING when the live roster
-   hasn't arrived (no bridge / plain-browser preview).
+   hardware is plugged in right now. It takes the place of the top bar's
+   status chip (so it never covers the workspace); with fewer than two offered
+   boards, or no roster yet, it renders that chip (`fallback`) unchanged.
 
    Rules:
    - The active board is marked; drivable offered boards can be switched
@@ -27,14 +28,29 @@ const undrivableReason = (b) => {
          `decoded, so Aether has no verified frames to send it.`;
 };
 
+/* What a board's support rests on, from the registry `status` (levels in docs/BOARD_SUPPORT.md):
+   "supported" = tested on the maintainer's keyboard (no label), "reported" = owners ran Aether on it and
+   reported it works, anything else that is offered ("bringup") = preview: Aether's code has not been run on it.
+   The setup wizard shows the same words. */
+const SUPPORT_LABEL = { supported: null, reported: "Reported by owners" };
+const supportLabel = (b) => {
+  const status = (b && b.status) || "";
+  return status in SUPPORT_LABEL ? SUPPORT_LABEL[status] : "Preview";
+};
+
 function BoardRow({ b, switching, onSelect }) {
   const selectable = b.drivable && !b.active && !switching;
+  const tag = supportLabel(b);
   const inner = (
     <>
       <span className="flex items-center gap-2 min-w-0">
         <span className={`inline-block w-1.5 h-1.5 rounded-full shrink-0
                           ${b.active ? "bg-[var(--good)]" : b.drivable ? "bg-[var(--text-faint)]" : "bg-[var(--warn)]"}`}/>
         <span className="font-display text-[13px] text-[var(--text)] truncate">{b.name}</span>
+        {tag && (
+          <span title={tag === "Preview" ? "Aether has not been run on this board yet" : "Not tested by the maintainer"}
+                className="shrink-0 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--warn)]">{tag}</span>
+        )}
       </span>
       <span className="flex items-center gap-2 ml-auto shrink-0">
         <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--text-faint)]">{b.vidPid}</span>
@@ -80,7 +96,7 @@ function BoardRow({ b, switching, onSelect }) {
   );
 }
 
-function BoardPicker({ roster, active, switching, onSelect }) {
+function BoardPicker({ roster, active, switching, onSelect, label, connected, fallback }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
@@ -99,29 +115,22 @@ function BoardPicker({ roster, active, switching, onSelect }) {
   // "connected" and appeared here while never being offered at all.
   // `offered` is undefined on older payloads -> fall back to `drivable`.
   const offered = (roster || []).filter(b => b && (b.offered !== undefined ? b.offered : b.drivable));
-  // No roster yet (no bridge / plain-browser preview): stay invisible.
-  if (offered.length < 2) return null;
+  // No roster yet (no bridge / plain-browser preview): the plain status chip.
+  if (offered.length < 2) return fallback || null;
 
   const current = active || offered.find(b => b.active) || null;
-  const label = current ? current.name : "Select board";
   const doSelect = (slug) => { setOpen(false); onSelect && onSelect(slug); };
 
   return (
-    <div ref={ref} className="fixed z-[60]" style={{ top: 62, right: 20 }}>
-      {/* Trigger — styled like the top bar's own chips (.topbar-status: 34px,
-          radius 11, Impact title face) so it reads as part of that cluster. */}
+    <div ref={ref} className="relative">
       <button onClick={() => setOpen(o => !o)} disabled={!!switching}
-        title="Choose which board Aether drives"
-        className="flex items-center gap-2 h-[34px] pl-3 pr-2.5 rounded-[11px] border border-[var(--line)]
-                   bg-[color-mix(in_srgb,var(--ink)_70%,transparent)] backdrop-blur-xl text-[var(--text)]
-                   hover:border-[color-mix(in_srgb,var(--accent)_30%,transparent)] transition-colors
-                   disabled:opacity-60">
-        <span className="w-1.5 h-1.5 rounded-full shrink-0"
-              style={{ background: "var(--good)", boxShadow: "0 0 8px var(--good)" }}/>
-        <span className="font-title text-[13px] tracking-[0.04em] uppercase">{switching ? "Switching…" : label}</span>
-        <span className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-[var(--text-faint)]">
-          {offered.length} boards
-        </span>
+        title={`${(current && current.name) || "No board selected"}: choose which of ${offered.length} boards Aether drives`}
+        className={`topbar-status${connected ? " linked" : ""} bg-transparent cursor-pointer whitespace-nowrap
+                    hover:border-[color-mix(in_srgb,var(--accent)_30%,transparent)] transition-colors
+                    disabled:opacity-60`}>
+        <span className="topbar-dot" />
+        <span className="font-title">{switching ? "Switching…" : label}</span>
+        <span className="topbar-state">{connected ? "Linked" : "Offline"}</span>
         {IChevronD && <IChevronD size={12} className={`text-[var(--text-faint)] transition-transform ${open ? "rotate-180" : ""}`}/>}
       </button>
 
@@ -143,5 +152,5 @@ function BoardPicker({ roster, active, switching, onSelect }) {
   );
 }
 
-window.AetherBoardPicker = { BoardPicker };
+window.AetherBoardPicker = { BoardPicker, supportLabel };
 })();

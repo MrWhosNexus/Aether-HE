@@ -41,6 +41,16 @@ environment.
 |---|---|
 | [ViGEmBus](https://github.com/nefarius/ViGEmBus) installer (virtual gamepad bus driver, installed only if you choose to) | BSD-3-Clause, Copyright (c) Nefarius Software Solutions e.U. |
 
+## Typing assist (Rust app)
+
+| Component | License |
+|---|---|
+| [makes-sense keyboard](https://github.com/narasim-teja/halo) C code (`third_party/makes_sense/`, commit `197ccdf4cb75ca472892194ec503da7a52685701`, unmodified), Copyright (c) 2026 White Circle, PBC | Halo License (Apache-2.0 with Supplemental Terms). The complete text ships as `legal\MAKES_SENSE_HALO_LICENSE.txt`, with `legal\MAKES_SENSE_APACHE-2.0.txt` beside it. |
+| makes-sense word list, guard and model weights (`makes-sense/keyboard-36kb`) | Apache-2.0, per the model card |
+
+Whether the Halo License's Supplemental Terms fit Aether's own GPL-3.0 licence is an open question that is for the
+owner to settle before a release includes the typing assist; see NOTICE.md.
+
 ## Microsoft Edge WebView2
 
 The Windows app uses the WebView2 runtime that ships with Windows 10/11. It is

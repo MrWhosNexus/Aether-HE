@@ -11,7 +11,7 @@ const I = window.AetherIcons || {};
 const IKeyboard = I.IKeyboard, IBulb = I.IBulb, IGauge = I.IGauge,
       ICrosshair = I.ICrosshair, IZap = I.IZap, ISettings = I.ISettings,
       IPlug = I.IPlug, IPower = I.IPower, ICheck = I.ICheck, IMore = I.IMore,
-      ILayers = I.ILayers, IActivity = I.IActivity, IGrid = I.IGrid;
+      ILayers = I.ILayers, IActivity = I.IActivity, IGrid = I.IGrid, IEdit = I.IEdit;
 
 const GRID = 8;
 const snap = (v) => Math.max(0, Math.round(v / GRID) * GRID);
@@ -34,15 +34,19 @@ const BOARD_CTX = (window.AetherBoard && window.AetherBoard.BoardContext)
 const BOARD_CHIP_LABEL = { "aula-win60-he": "WIN 60 HE" };
 
 const BOARD_CHIP_68 = { "aula-win68-he": "WIN 68 HE", "aula-win68he-max": "WIN 68 HE MAX" };
+/* A board reached over cable or its 2.4 GHz dongle is two registry entries with one name: the chip says which
+   link is in use ("(wired)" / "(2.4GHz dongle)" in the registry name). */
 const boardChipName = (board) => {
   if (!board) return "WIN 60 HE";                       // fail-open: today's string
   if (BOARD_CHIP_LABEL[board.slug]) return BOARD_CHIP_LABEL[board.slug];
   if (BOARD_CHIP_68[board.slug]) return BOARD_CHIP_68[board.slug];
-  return String(board.name || "")
+  const name = String(board.name || "");
+  const link = /2\.4\s*GHz|dongle/i.test(name) ? " · 2.4 GHz" : /\(wired\)/i.test(name) ? " · cable" : "";
+  const base = name
     .replace(/^aula\s+/i, "")                           // vendor prefix is noise here
     .replace(/\s*\([^)]*\)\s*/g, " ")                   // drop "(wired)" / "(2.4GHz dongle)"
-    .trim()
-    .toUpperCase() || "KEYBOARD";
+    .trim();
+  return base ? (base + link).toUpperCase() : "KEYBOARD";
 };
 
 /* ---- geometry persistence ---- */
@@ -221,8 +225,8 @@ function Workspace({ section, widgets, ctx }) {
 /* ============================================================
    TopBar — horizontal section tabs (Impact) + brand + connect cluster.
    Sections: dashboard (first = the landing tab), keymap, macros, lighting,
-   actuation, analytics, socd, gamepad, settings. (app.jsx filters this list
-   per board — "macros" and "analytics" are capability-gated.)
+   actuation, analytics, socd, gamepad, typing, settings. (app.jsx filters this
+   list per board — "macros" and "analytics" are capability-gated.)
    ============================================================ */
 const SECTION_DEFS = [
   { id: "dashboard", label: "Dashboard", icon: IGrid },
@@ -233,17 +237,27 @@ const SECTION_DEFS = [
   { id: "analytics", label: "Analytics", icon: IActivity },
   { id: "socd",      label: "SOCD",      icon: ICrosshair },
   { id: "gamepad",   label: "Gamepad",   icon: IZap },
+  { id: "typing",    label: "Writing",   icon: IEdit },
   { id: "settings",  label: "Settings",  icon: ISettings },
 ];
 
 function TopBar({ sections, active, onSelect, connected, connecting, onTogglePair,
-                  autoConnect, setAutoConnect, onOpenSettings, zoom, setZoom }) {
+                  autoConnect, setAutoConnect, onOpenSettings, zoom, setZoom, renderPicker }) {
   const defs = sections || SECTION_DEFS;
   // Resolve the context NOW, not at file load: desktop.jsx is compiled
   // before components/board-context.jsx, so the load-time BOARD_CTX is a
   // private, never-provided context and the chip always read "WIN 60 HE".
   const bctx = React.useContext((window.AetherBoard && window.AetherBoard.BoardContext) || BOARD_CTX);
   const chipName = boardChipName(bctx && bctx.board);
+  const statusChip = (
+    <div className={`topbar-status${connected ? " linked" : ""}`}>
+      <span className="topbar-dot" />
+      <span className="font-title" title={(bctx && bctx.board && bctx.board.vidPid) || ""}>
+        {chipName}
+      </span>
+      <span className="topbar-state">{connected ? "Linked" : "Offline"}</span>
+    </div>
+  );
   return (
     <header className="topbar">
       <div className="topbar-inner">
@@ -268,13 +282,10 @@ function TopBar({ sections, active, onSelect, connected, connecting, onTogglePai
         </nav>
 
         <div className="topbar-right">
-          <div className={`topbar-status${connected ? " linked" : ""}`}>
-            <span className="topbar-dot" />
-            <span className="font-title" title={(bctx && bctx.board && bctx.board.vidPid) || ""}>
-              {chipName}
-            </span>
-            <span className="topbar-state">{connected ? "Linked" : "Offline"}</span>
-          </div>
+          {/* With several offered boards the status chip is also the picker. */}
+          {renderPicker
+            ? renderPicker({ label: chipName, connected, fallback: statusChip })
+            : statusChip}
 
           <label className="topbar-auto" title="Connect automatically on launch">
             <span onClick={() => setAutoConnect(!autoConnect)}

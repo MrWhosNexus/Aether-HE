@@ -10,8 +10,8 @@
       "#7"
     ],
     "status": "bringup",
-    "provisionalIndices": true,
-    "note": "65% layout traced to a STANDARD ANSI arrangement — verify exact right column + arrow placement against the issue #7 photos. Indices beyond the 60% block are placeholders. No HID dump/captures yet.",
+    "provisionalIndices": false,
+    "note": "All 68 indices and key ids match the contributor's key table and the key order of the vendor-driver capture (issue #7). No maintainer owns this board.",
     "source": "magnet.aulastar.com v1.0.9 key table for 1CA2:1901, contributed in issue #7 (nieruuu19). Device index = matrix slot, 21 slots per row (row*21+col), unlike the 2E3C:C365 boards' 22. Replaces the 2026-06 provisional layout, which guessed a Menu key and no Insert."
   },
   "type": "us",

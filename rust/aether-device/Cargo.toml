@@ -1,0 +1,23 @@
+[package]
+name = "aether-device"
+description = "HID transport, interface selection, key map and the Win60 driver. Port of aula_device.py, device_state.py (KeyMap) and drivers/win60.py."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+default = ["hid"]
+# Real hardware access through hidapi. Tests use the in-memory MockLink and
+# never open a device, with or without this feature.
+hid = ["dep:hidapi"]
+# In-memory stateful Win60 board (src/fake_board.rs) for tests in this and other crates.
+testkit = []
+
+[dependencies]
+aether-protocol = { path = "../aether-protocol" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+# Hash of the original-state backup (already vendored: aether-updater, aether-host use it).
+sha2 = "0.10.9"
+hidapi = { version = "=2.6.7", optional = true }

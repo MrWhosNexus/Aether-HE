@@ -1,0 +1,699 @@
+{
+  "_meta": {
+    "board": "Aula MINI 68 HE / HE PRO / HE MAX",
+    "vid": "38A6",
+    "pid": "2722",
+    "formFactor": "65%",
+    "switch": "Hall-effect",
+    "protocolFamily": "hfd-aa (vendor hub driver)",
+    "issues": [],
+    "status": "vendor-import",
+    "provisionalIndices": true,
+    "indicesStatus": "SOURCE-ONLY",
+    "provenance": "Generated 2026-12-22 from a local copy of the vendor hub.aulacn.com driver bundle (docs/context/issue-6-mini60-pro-raw/driver_src, not in the repo): geometry + keyValue from layout array `r` in HFD-D07mGRx8.js (info-Ce0byjrM.js selects it for PIDs 10018/10019/10020) and codes/HID usages from the master key map `y`, the same way aula-mini60he-pro.json was built.",
+    "note": "index = firmware keyValue (stride-16 matrix, Esc=0). No capture from any MINI 68: these boards are identified and drawn, not driven."
+  },
+  "keys": [
+    {
+      "index": "0",
+      "name": "Esc",
+      "code": "Escape",
+      "hidCode": "29",
+      "width": "50",
+      "height": "50",
+      "x": "47",
+      "y": "20"
+    },
+    {
+      "index": "17",
+      "name": "1!",
+      "code": "Digit1",
+      "hidCode": "1E",
+      "width": "50",
+      "height": "50",
+      "x": "102",
+      "y": "20"
+    },
+    {
+      "index": "18",
+      "name": "2@",
+      "code": "Digit2",
+      "hidCode": "1F",
+      "width": "50",
+      "height": "50",
+      "x": "157",
+      "y": "20"
+    },
+    {
+      "index": "19",
+      "name": "3#",
+      "code": "Digit3",
+      "hidCode": "20",
+      "width": "50",
+      "height": "50",
+      "x": "212",
+      "y": "20"
+    },
+    {
+      "index": "20",
+      "name": "4$",
+      "code": "Digit4",
+      "hidCode": "21",
+      "width": "50",
+      "height": "50",
+      "x": "267",
+      "y": "20"
+    },
+    {
+      "index": "21",
+      "name": "5%",
+      "code": "Digit5",
+      "hidCode": "22",
+      "width": "50",
+      "height": "50",
+      "x": "322",
+      "y": "20"
+    },
+    {
+      "index": "22",
+      "name": "6^",
+      "code": "Digit6",
+      "hidCode": "23",
+      "width": "50",
+      "height": "50",
+      "x": "377",
+      "y": "20"
+    },
+    {
+      "index": "23",
+      "name": "7&",
+      "code": "Digit7",
+      "hidCode": "24",
+      "width": "50",
+      "height": "50",
+      "x": "432",
+      "y": "20"
+    },
+    {
+      "index": "24",
+      "name": "8*",
+      "code": "Digit8",
+      "hidCode": "25",
+      "width": "50",
+      "height": "50",
+      "x": "487",
+      "y": "20"
+    },
+    {
+      "index": "25",
+      "name": "9(",
+      "code": "Digit9",
+      "hidCode": "26",
+      "width": "50",
+      "height": "50",
+      "x": "542",
+      "y": "20"
+    },
+    {
+      "index": "26",
+      "name": "0)",
+      "code": "Digit0",
+      "hidCode": "27",
+      "width": "50",
+      "height": "50",
+      "x": "597",
+      "y": "20"
+    },
+    {
+      "index": "27",
+      "name": "-_",
+      "code": "Minus",
+      "hidCode": "2D",
+      "width": "50",
+      "height": "50",
+      "x": "652",
+      "y": "20"
+    },
+    {
+      "index": "28",
+      "name": "=+",
+      "code": "Equal",
+      "hidCode": "2E",
+      "width": "50",
+      "height": "50",
+      "x": "707",
+      "y": "20"
+    },
+    {
+      "index": "92",
+      "name": "Back",
+      "code": "Backspace",
+      "hidCode": "2A",
+      "width": "113",
+      "height": "50",
+      "x": "762",
+      "y": "20"
+    },
+    {
+      "index": "103",
+      "name": "Ins",
+      "code": "Insert",
+      "hidCode": "49",
+      "width": "50",
+      "height": "50",
+      "x": "880",
+      "y": "20"
+    },
+    {
+      "index": "32",
+      "name": "Tab",
+      "code": "Tab",
+      "hidCode": "2B",
+      "width": "78",
+      "height": "50",
+      "x": "47",
+      "y": "75"
+    },
+    {
+      "index": "33",
+      "name": "Q",
+      "code": "KeyQ",
+      "hidCode": "14",
+      "width": "50",
+      "height": "50",
+      "x": "130",
+      "y": "75"
+    },
+    {
+      "index": "34",
+      "name": "W",
+      "code": "KeyW",
+      "hidCode": "1A",
+      "width": "50",
+      "height": "50",
+      "x": "185",
+      "y": "75"
+    },
+    {
+      "index": "35",
+      "name": "E",
+      "code": "KeyE",
+      "hidCode": "08",
+      "width": "50",
+      "height": "50",
+      "x": "240",
+      "y": "75"
+    },
+    {
+      "index": "36",
+      "name": "R",
+      "code": "KeyR",
+      "hidCode": "15",
+      "width": "50",
+      "height": "50",
+      "x": "295",
+      "y": "75"
+    },
+    {
+      "index": "37",
+      "name": "T",
+      "code": "KeyT",
+      "hidCode": "17",
+      "width": "50",
+      "height": "50",
+      "x": "350",
+      "y": "75"
+    },
+    {
+      "index": "38",
+      "name": "Y",
+      "code": "KeyY",
+      "hidCode": "1C",
+      "width": "50",
+      "height": "50",
+      "x": "405",
+      "y": "75"
+    },
+    {
+      "index": "39",
+      "name": "U",
+      "code": "KeyU",
+      "hidCode": "18",
+      "width": "50",
+      "height": "50",
+      "x": "460",
+      "y": "75"
+    },
+    {
+      "index": "40",
+      "name": "I",
+      "code": "KeyI",
+      "hidCode": "0C",
+      "width": "50",
+      "height": "50",
+      "x": "515",
+      "y": "75"
+    },
+    {
+      "index": "41",
+      "name": "O",
+      "code": "KeyO",
+      "hidCode": "12",
+      "width": "50",
+      "height": "50",
+      "x": "570",
+      "y": "75"
+    },
+    {
+      "index": "42",
+      "name": "P",
+      "code": "KeyP",
+      "hidCode": "13",
+      "width": "50",
+      "height": "50",
+      "x": "625",
+      "y": "75"
+    },
+    {
+      "index": "43",
+      "name": "[{",
+      "code": "BracketLeft",
+      "hidCode": "2F",
+      "width": "50",
+      "height": "50",
+      "x": "680",
+      "y": "75"
+    },
+    {
+      "index": "44",
+      "name": "]}",
+      "code": "BracketRight",
+      "hidCode": "30",
+      "width": "50",
+      "height": "50",
+      "x": "735",
+      "y": "75"
+    },
+    {
+      "index": "60",
+      "name": "\\|",
+      "code": "Backslash",
+      "hidCode": "31",
+      "width": "85",
+      "height": "50",
+      "x": "790",
+      "y": "75"
+    },
+    {
+      "index": "106",
+      "name": "Del",
+      "code": "Delete",
+      "hidCode": "4C",
+      "width": "50",
+      "height": "50",
+      "x": "880",
+      "y": "75"
+    },
+    {
+      "index": "48",
+      "name": "Caps",
+      "code": "CapsLock",
+      "hidCode": "39",
+      "width": "97",
+      "height": "50",
+      "x": "47",
+      "y": "130"
+    },
+    {
+      "index": "49",
+      "name": "A",
+      "code": "KeyA",
+      "hidCode": "04",
+      "width": "50",
+      "height": "50",
+      "x": "149",
+      "y": "130"
+    },
+    {
+      "index": "50",
+      "name": "S",
+      "code": "KeyS",
+      "hidCode": "16",
+      "width": "50",
+      "height": "50",
+      "x": "204",
+      "y": "130"
+    },
+    {
+      "index": "51",
+      "name": "D",
+      "code": "KeyD",
+      "hidCode": "07",
+      "width": "50",
+      "height": "50",
+      "x": "259",
+      "y": "130"
+    },
+    {
+      "index": "52",
+      "name": "F",
+      "code": "KeyF",
+      "hidCode": "09",
+      "width": "50",
+      "height": "50",
+      "x": "314",
+      "y": "130"
+    },
+    {
+      "index": "53",
+      "name": "G",
+      "code": "KeyG",
+      "hidCode": "0A",
+      "width": "50",
+      "height": "50",
+      "x": "369",
+      "y": "130"
+    },
+    {
+      "index": "54",
+      "name": "H",
+      "code": "KeyH",
+      "hidCode": "0B",
+      "width": "50",
+      "height": "50",
+      "x": "424",
+      "y": "130"
+    },
+    {
+      "index": "55",
+      "name": "J",
+      "code": "KeyJ",
+      "hidCode": "0D",
+      "width": "50",
+      "height": "50",
+      "x": "479",
+      "y": "130"
+    },
+    {
+      "index": "56",
+      "name": "K",
+      "code": "KeyK",
+      "hidCode": "0E",
+      "width": "50",
+      "height": "50",
+      "x": "534",
+      "y": "130"
+    },
+    {
+      "index": "57",
+      "name": "L",
+      "code": "KeyL",
+      "hidCode": "0F",
+      "width": "50",
+      "height": "50",
+      "x": "589",
+      "y": "130"
+    },
+    {
+      "index": "58",
+      "name": ";:",
+      "code": "Semicolon",
+      "hidCode": "33",
+      "width": "50",
+      "height": "50",
+      "x": "644",
+      "y": "130"
+    },
+    {
+      "index": "59",
+      "name": "\" '",
+      "code": "Quote",
+      "hidCode": "34",
+      "width": "50",
+      "height": "50",
+      "x": "699",
+      "y": "130"
+    },
+    {
+      "index": "76",
+      "name": "Enter",
+      "code": "Enter",
+      "hidCode": "28",
+      "width": "121",
+      "height": "50",
+      "x": "754",
+      "y": "130"
+    },
+    {
+      "index": "105",
+      "name": "PgUp",
+      "code": "PageUp",
+      "hidCode": "4B",
+      "width": "50",
+      "height": "50",
+      "x": "880",
+      "y": "130"
+    },
+    {
+      "index": "64",
+      "name": "L-Shift",
+      "code": "ShiftLeft",
+      "hidCode": "E1",
+      "width": "120",
+      "height": "50",
+      "x": "47",
+      "y": "185"
+    },
+    {
+      "index": "65",
+      "name": "Z",
+      "code": "KeyZ",
+      "hidCode": "1D",
+      "width": "50",
+      "height": "50",
+      "x": "172",
+      "y": "185"
+    },
+    {
+      "index": "66",
+      "name": "X",
+      "code": "KeyX",
+      "hidCode": "1B",
+      "width": "50",
+      "height": "50",
+      "x": "227",
+      "y": "185"
+    },
+    {
+      "index": "67",
+      "name": "C",
+      "code": "KeyC",
+      "hidCode": "06",
+      "width": "50",
+      "height": "50",
+      "x": "282",
+      "y": "185"
+    },
+    {
+      "index": "68",
+      "name": "V",
+      "code": "KeyV",
+      "hidCode": "19",
+      "width": "50",
+      "height": "50",
+      "x": "337",
+      "y": "185"
+    },
+    {
+      "index": "69",
+      "name": "B",
+      "code": "KeyB",
+      "hidCode": "05",
+      "width": "50",
+      "height": "50",
+      "x": "392",
+      "y": "185"
+    },
+    {
+      "index": "70",
+      "name": "N",
+      "code": "KeyN",
+      "hidCode": "11",
+      "width": "50",
+      "height": "50",
+      "x": "447",
+      "y": "185"
+    },
+    {
+      "index": "71",
+      "name": "M",
+      "code": "KeyM",
+      "hidCode": "10",
+      "width": "50",
+      "height": "50",
+      "x": "502",
+      "y": "185"
+    },
+    {
+      "index": "72",
+      "name": ",<",
+      "code": "Comma",
+      "hidCode": "36",
+      "width": "50",
+      "height": "50",
+      "x": "557",
+      "y": "185"
+    },
+    {
+      "index": "73",
+      "name": ".>",
+      "code": "Period",
+      "hidCode": "37",
+      "width": "50",
+      "height": "50",
+      "x": "612",
+      "y": "185"
+    },
+    {
+      "index": "74",
+      "name": "/?",
+      "code": "Slash",
+      "hidCode": "38",
+      "width": "50",
+      "height": "50",
+      "x": "667",
+      "y": "185"
+    },
+    {
+      "index": "75",
+      "name": "R-Shift",
+      "code": "ShiftRight",
+      "hidCode": "E5",
+      "width": "98",
+      "height": "50",
+      "x": "722",
+      "y": "185"
+    },
+    {
+      "index": "90",
+      "name": "Up",
+      "code": "ArrowUp",
+      "hidCode": "52",
+      "width": "50",
+      "height": "50",
+      "x": "825",
+      "y": "185"
+    },
+    {
+      "index": "108",
+      "name": "PgDn",
+      "code": "PageDown",
+      "hidCode": "4E",
+      "width": "50",
+      "height": "50",
+      "x": "880",
+      "y": "185"
+    },
+    {
+      "index": "80",
+      "name": "L-Ctrl",
+      "code": "ControlLeft",
+      "hidCode": "E0",
+      "width": "75",
+      "height": "50",
+      "x": "47",
+      "y": "240"
+    },
+    {
+      "index": "81",
+      "name": "L-Win",
+      "code": "MetaLeft",
+      "hidCode": "E3",
+      "width": "75",
+      "height": "50",
+      "x": "127",
+      "y": "240"
+    },
+    {
+      "index": "82",
+      "name": "L-Alt",
+      "code": "AltLeft",
+      "hidCode": "E2",
+      "width": "75",
+      "height": "50",
+      "x": "207",
+      "y": "240"
+    },
+    {
+      "index": "83",
+      "name": "Space",
+      "code": "Space",
+      "hidCode": "2C",
+      "width": "313",
+      "height": "50",
+      "x": "287",
+      "y": "240"
+    },
+    {
+      "index": "84",
+      "name": "R-Alt",
+      "code": "AltRight",
+      "hidCode": "E6",
+      "width": "50",
+      "height": "50",
+      "x": "605",
+      "y": "240"
+    },
+    {
+      "index": "85",
+      "name": "Fn",
+      "code": "KeyFn",
+      "hidCode": "0xfa",
+      "width": "50",
+      "height": "50",
+      "x": "660",
+      "y": "240"
+    },
+    {
+      "index": "87",
+      "name": "R-Ctrl",
+      "code": "ControlRight",
+      "hidCode": "E4",
+      "width": "50",
+      "height": "50",
+      "x": "715",
+      "y": "240"
+    },
+    {
+      "index": "88",
+      "name": "Lt",
+      "code": "ArrowLeft",
+      "hidCode": "50",
+      "width": "50",
+      "height": "50",
+      "x": "770",
+      "y": "240"
+    },
+    {
+      "index": "89",
+      "name": "Dn",
+      "code": "ArrowDown",
+      "hidCode": "51",
+      "width": "50",
+      "height": "50",
+      "x": "825",
+      "y": "240"
+    },
+    {
+      "index": "91",
+      "name": "Rt",
+      "code": "ArrowRight",
+      "hidCode": "4F",
+      "width": "50",
+      "height": "50",
+      "x": "880",
+      "y": "240"
+    }
+  ],
+  "type": "us"
+}

@@ -120,10 +120,11 @@
     layer,
     setLayer
   }) => /*#__PURE__*/React.createElement("div", {
-    className: "flex flex-col gap-2 mr-6"
+    className: "flex flex-wrap gap-2"
   }, ["default", "fn"].map(l => /*#__PURE__*/React.createElement("button", {
     key: l,
     onClick: () => setLayer(l),
+    "aria-pressed": layer === l,
     className: `px-3.5 h-9 rounded-md font-display text-[11.5px] uppercase tracking-[0.14em] border transition-all
                     ${layer === l ? "bg-[var(--accent)] border-[var(--accent)] text-[var(--accent-fg)] shadow-[0_0_18px_var(--accent-glow)]" : "bg-white/[0.02] border-[var(--line)] text-[var(--text-dim)] hover:border-[color-mix(in_srgb,var(--accent)_30%,transparent)]"}`
   }, l === "default" ? "Default Layer" : "Fn Layer")));
@@ -2111,6 +2112,7 @@
     SubTabs,
     SwitchRender,
     ToolbarButton,
+    LayerPicker,
     updateDownloadedText,
     KeymapSection: React.memo(KeymapSection, (prev, next) => prev.selectedKey === next.selectedKey && prev.selectedCount === next.selectedCount && prev.selectedKeys === next.selectedKeys && prev.connected === next.connected),
     ActuationSection: React.memo(ActuationSection, (prev, next) => prev.actuation === next.actuation && prev.rtPress === next.rtPress && prev.rtRelease === next.rtRelease && prev.rtEnabled === next.rtEnabled && prev.polling === next.polling && prev.travelTest === next.travelTest && prev.calibrating === next.calibrating && prev.deadTop === next.deadTop && prev.deadBottom === next.deadBottom && prev.switchId === next.switchId && prev.liveDepth === next.liveDepth && prev.selectedCount === next.selectedCount && prev.selectedKeys === next.selectedKeys && prev.connected === next.connected),

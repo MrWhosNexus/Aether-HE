@@ -40,14 +40,21 @@ const LS_DONE  = "aether-setup-done";
    drawn with an honest explanation — they are simply never pickable here. */
 const BOARDS = [
   { slug: "aula-win60-he",         name: "Aula Win60 HE",                 form: "60%", status: "supported" },
-  { slug: "aula-win68-he",         name: "Aula WIN 68 HE",                form: "65%", status: "bringup"   },
+  { slug: "aula-win68-he",         name: "Aula WIN 68 HE",                form: "65%", status: "reported"  },
   { slug: "aula-mini60he-pro",     name: "Aula Mini 60 HE Pro (wired)",   form: "60%", status: "supported" },
   { slug: "aula-mini60he-pro-24g", name: "Aula Mini 60 HE Pro (2.4GHz)",  form: "60%", status: "supported" },
+  { slug: "aula-f75-he",           name: "AULA F75 HE (wired)",           form: "75%", status: "bringup"   },
+  { slug: "aula-f75-he-24g",       name: "AULA F75 HE (2.4GHz dongle)",   form: "75%", status: "bringup"   },
+  { slug: "aula-win68he-max",      name: "Aula WIN 68 HE Max",            form: "65%", status: "bringup"   },
 ];
 
-const STATUS_LABEL = {
-  supported: "Supported",
-  bringup:   "Bring-up",
+/* The label under each board: the board picker's own (components/board-picker.jsx), so the two pickers say
+   the same thing. Looked up at render time; "Supported" where the picker shows no label. */
+const supportText = (b) => {
+  const picker = window.AetherBoardPicker;
+  const tag = picker && picker.supportLabel ? picker.supportLabel(b)
+    : (b.status === "supported" ? null : b.status === "reported" ? "Reported by owners" : "Preview");
+  return tag || "Supported";
 };
 
 /* The boards the wizard offers = registry entries the registry says may be
@@ -112,8 +119,9 @@ function StepBoard({ board, setBoard, ctx, onClose }) {
         SELECT YOUR BOARD
       </h2>
       <p style={{ fontSize: 12.5, opacity: 0.7, marginBottom: 16 }}>
-        Every board listed here has a decoded protocol — Aether can drive it
-        today. More are being brought up. Don't see yours?{" "}
+        Aether can drive every board listed here. Reported by owners: owners
+        use it with Aether, the maintainer has not tested it. Preview: nobody has
+        run Aether on it yet. Don't see yours?{" "}
         <a href={BOARD_ISSUE_URL} target="_blank" rel="noopener noreferrer"
            style={{ color: "var(--accent)", textDecoration: "underline" }}>
           Submit your board
@@ -149,7 +157,7 @@ function StepBoard({ board, setBoard, ctx, onClose }) {
                   color: b.status === "supported" ? "var(--accent)" : "var(--text-dim)",
                   border: "1px solid var(--line)",
                 }}>
-                  {STATUS_LABEL[b.status] || b.status}
+                  {supportText(b)}
                 </span>
               </div>
             </button>

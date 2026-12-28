@@ -176,6 +176,27 @@ def opener(tmp_path):
     return str(script), opened
 
 
+def _set_home(monkeypatch, path):
+    """expanduser reads HOME on POSIX and USERPROFILE on Windows: set both."""
+    monkeypatch.setenv("HOME", str(path))
+    monkeypatch.setenv("USERPROFILE", str(path))
+
+
+def _deny_write(monkeypatch, path):
+    """chmod 555; where that has no effect (Windows folders), make updater's
+    os.access refuse W_OK for exactly this path instead."""
+    os.chmod(path, 0o555)
+    if not os.access(path, os.W_OK):
+        return
+    real, target = os.access, os.path.normpath(path)
+
+    def access(p, mode, *a, **k):
+        if mode & os.W_OK and os.path.normpath(p) == target:
+            return False
+        return real(p, mode, *a, **k)
+    monkeypatch.setattr(updater.os, "access", access)
+
+
 @pytest.fixture(autouse=True)
 def _clean_state(monkeypatch, tmp_path):
     """No test may reveal/launch for real or write under the real $HOME."""
@@ -185,7 +206,7 @@ def _clean_state(monkeypatch, tmp_path):
     monkeypatch.setattr(updater, "_installer_proc", None)
     home = tmp_path / "home"
     (home / "Downloads").mkdir(parents=True)
-    monkeypatch.setenv("HOME", str(home))
+    _set_home(monkeypatch, home)
     yield
     h = updater._macos_last_helper
     if h is not None and h.poll() is None:
@@ -274,7 +295,7 @@ def test_refuses_when_parent_dir_is_not_writable(tmp_path, monkeypatch):
     monkeypatch.setattr(updater, "_volume_read_only", lambda p: False)
     app = _plain_app(tmp_path)
     parent = os.path.dirname(app)
-    os.chmod(parent, 0o555)
+    _deny_write(monkeypatch, parent)
     try:
         assert "permission" in updater._macos_install_blocker(app)
     finally:
@@ -286,7 +307,7 @@ def test_refuses_when_the_bundle_itself_is_not_writable(tmp_path, monkeypatch):
     """Installed by another account: the folder is writable, the app is not."""
     monkeypatch.setattr(updater, "_volume_read_only", lambda p: False)
     app = _plain_app(tmp_path)
-    os.chmod(app, 0o555)
+    _deny_write(monkeypatch, app)
     try:
         assert "permission" in updater._macos_install_blocker(app)
     finally:

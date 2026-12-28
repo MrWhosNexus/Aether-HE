@@ -147,9 +147,9 @@
     },
     {
       "index": "22",
-      "name": "Esc",
-      "code": "Escape",
-      "hidCode": "29",
+      "name": "` ~",
+      "code": "Backquote",
+      "hidCode": "35",
       "width": "35",
       "height": "35",
       "x": "10",

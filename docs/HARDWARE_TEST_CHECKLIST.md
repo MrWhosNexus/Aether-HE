@@ -178,27 +178,104 @@ Full steps are in `docs/context/aula-win60-advanced-keys-capture-checklist.md`. 
 - [ ] X1: delete the test entries; the board returns to 40 empty slots and J, K and Caps Lock type normally.
 - [ ] Send back the JSON (Method 1) or filtered `.pcapng` (Method 2) with the step marks, one feel-test line per step, and any mismatch against an Expect line.
 
+## Keyboard support for the first Rust release
+
+What each board can claim, and what every tester must run, is in `docs/BOARD_SUPPORT.md`. Tick the entries there off here with board, OS, version and date.
+
 ## WIN 68 HE Max bring-up (1CA2:1901, issue #7)
-For a WIN 68 HE Max owner (nieruuu19 offered in #7). Nobody working on Aether owns this board, so every line below is unverified until a tester ticks it. `protocol_magnet.py` rebuilds all 344 frames the vendor web driver sent byte for byte (`tests/test_protocol_magnet.py`), but no frame from Aether has reached a Max yet. The board is detected and driven when plugged in; it is not offered in the board picker until this list passes.
+For a WIN 68 HE Max owner (nieruuu19 offered in #7). Nobody working on Aether owns this board, so every line below is unverified until a tester ticks it. Lighting frames match the vendor driver's capture byte for byte. Actuation, rapid trigger, dead band and SOCD use frames nieruuu19 ran from their own build; no frame from Aether has reached a Max.
 
 ### Before you start
 - [ ] Close the vendor web driver (magnet.aulastar.com). Two programs on one HID handle steal each other's replies.
-- [ ] Use a build from Aether's CI or `python app_web.py` on this repo. Never use a build from a fork.
-- [ ] Note the Max's current lighting in the vendor driver so you can restore it.
+- [ ] Use a build the maintainer sends. Never a build from a fork.
+- [ ] Write down the lighting, actuation and SOCD shown in the vendor driver so you can restore them.
 
-### Default mode (safe: captured frames only)
-- [ ] Connect: the top bar says WIN 68 HE MAX, and the on-screen keyboard is the 68-key layout (Ins/Del/PgUp/PgDn column, arrows). `aether.log` shows it opened the 0xFFA0 interface. If it opened another interface, report the `usage_page` list from the log.
-- [ ] Static colour: pick Static and a colour; every key turns that colour. Change brightness 0-4 and confirm each step is visible.
-- [ ] Lights off: the power toggle turns the board dark; on brings the colour back.
-- [ ] Per-key paint: paint W, A, S and D; only those four change.
-- [ ] Host effects: run Wave, then Rain, and note how smooth they look. hostEngineMaxFps is a guessed 12 (each changed key costs one HID write); report whether motion stutters or keys lag so the value can be tuned.
-- [ ] Firmware effects: pick Breath. Aether should say the effect is not supported on this board rather than show something else. Effects 1-20 still need names: for each one, report the vendor driver's name for mode N (the vendor log prints 灯光模式：N).
-- [ ] Travel: in default mode the Travel Test cannot run (live travel is experimental-only) and Key Statistics are not offered for this board. That is expected.
+### Lighting
+- [ ] Connect: the top bar says WIN 68 HE MAX and the 68-key drawing appears. Report the `usage_page` list from `aether.log` if it does not connect.
+- [ ] Static colour, brightness 0-4, lights off and on.
+- [ ] Per-key paint W, A, S and D: only those four change.
+- [ ] Host effects Wave then Rain: note stutter or key lag (the 12 fps cap is a guess).
+- [ ] Each of the 20 firmware effects (marked `*`): write down the name the vendor driver gives the same effect.
 
-### Experimental mode (unverified frames from the contributor fork)
-Set `AETHER_EXPERIMENTAL=magnet` before starting Aether (PowerShell: `$env:AETHER_EXPERIMENTAL="magnet"; python app_web.py`). `aether.log` then warns that experimental writes are on. Run these one at a time. If anything misbehaves, restore the board's settings with the vendor driver.
-- [ ] Travel Test: press W slowly; the on-screen depth follows within about 50 ms and returns to 0 on release. Press keys on every row, including the arrows and the right-hand column, and check the right key moves. Wrong keys mean the 21-per-row matrix index is off: report which key lit for which press.
-- [ ] Actuation: set W to 0.50 mm; W now fires on a shallow press in Notepad. Set it back to 2.00 mm. Re-open the vendor driver and check it shows the same values.
-- [ ] Rapid trigger: set W to RT with 0.10 / 0.10 mm; tap-and-hold with small lifts re-fires W. Turn RT off again.
-- [ ] SOCD: one A/D pair on Model 1 (last pressed wins); hold A, press D, release D: A should come back. Then Model 2 (A always wins), Model 3 (D always wins) and Model 4 (neutral: with A held, D is not sent and A stops): each must behave differently. Delete the pair.
-- [ ] Send back: the `aether.log` from the session, which lines passed, and the vendor driver's view of actuation and SOCD after each write.
+### Actuation, rapid trigger, dead band, SOCD
+- [ ] Set W to 0.50 mm; it fires on a shallow press; read-back shows 0.50; the vendor driver shows the same. Set it back.
+- [ ] RT on W at 0.10 / 0.10: small lifts re-fire. Turn it off.
+- [ ] Dead band on one key: read back and compare in the vendor driver.
+- [ ] A/D SOCD pair, models 1 to 4, each behaving differently. Delete the pair.
+- [ ] A key with a macro or SOCD binding keeps it after you change its actuation.
+
+### Live travel (unverified)
+- [ ] Set `AETHER_EXPERIMENTAL=magnet` before starting Aether, then run Travel Test: the pressed key moves and returns to 0. Report wrong keys.
+- [ ] Send back `aether.log` and which lines passed.
+
+## Typing assist = Writing mode (Rust app, 2026-12-16; reworked 2026-12-22)
+The 2026-12-22 rows ("Writing mode, simple") come last; they replace the rows above where they disagree (no Off mode: one switch; F13 flips the switch, also while it is off; calm lights).
+Nothing below has run on a real board or with a real keyboard hook yet. Run these with the owner on the Win60, one at a time. The assist installs a keyboard hook, writes the Fn layer and the actuation of every key, so check the restores first. Do not type anything private while the hook is in.
+
+- [ ] Before: set two keys to Rapid Trigger (different distances), paint a few keys, note the lighting mode, brightness and every value, and the Fn-layer remaps if any (Keymap tab).
+- [ ] The assist (Typing section) is off by default and a fresh settings.json has no `typing` key. Switch it on: the hook goes in, the mode starts in Ghost text, and Fn+B is shown as the mode switch (Fn+Space is the firmware's own on the Win60).
+- [ ] Fn+B toggles the mode in any program (Notepad, a browser text box, an editor): Ghost text, Tab only, Off, and the three next-key lights follow. Off flashes red for about 0.6 s, then the board is back to the "before" actuation and lighting.
+- [ ] Suggestions work in Notepad, a browser and an editor: type "i think teh " (fix to "the"), "see you tomo" and pause (suggestion shows, Tab accepts). Enter must not accept a suggestion by accident (the Enter guard).
+- [ ] While the mode is on a key fires at about 2.0 mm with Rapid Trigger off (`writing.actuationMm` / `rapidTrigger` can be edited by hand).
+- [ ] Turn the switch off: the hook is out (typing no longer changes), Fn+B is back to what it was, every actuation value, Rapid Trigger key, the paint and the lighting are exactly as before (compare the Actuation read-back and the Keymap tab). `settings.json` has no `writing.restore` and no `typing.fn`.
+- [ ] Repeat leaving by: unplug mid-mode and replug; tray Exit; killing the process (Task Manager) and relaunching; Windows sign-out. After reconnect the board is back to the "before" state (switch off) or re-enters the mode with the user's values as its snapshot (switch on).
+- [ ] The tray menu: Typing assist (checked while on), Off / Ghost text / Tab only (checked = current, follows Fn+B), the tooltip names the mode, and "paused (game)" while a game runs.
+- [ ] Start a game (or a program on the game list), also with game-profile auto-switch turned off: the hook comes out first, the board is restored and the game profile (if any) applies. Fn+B then does nothing from the assist (the Fn patch stays in place: it only sends F13/F14). Close the game: the hook returns and the mode starts in Ghost text again.
+- [ ] Password fields (difference 19 in `docs/typing-assist-behaviour.md`): with ghost text on, type a few words and pause in each of: a Win32 password box (Run as different user, a classic app's login), a password field in Chrome, Edge and Firefox (also the "new password" and "confirm" fields of a sign-up page), and one in an Electron app (Discord or Slack sign-in). Nothing may be suggested, fixed or typed, and the field must hold exactly what was typed (show the password to check). Then click into the user-name field of the same page and type: suggestions come back after a moment. Report any suggestion or change in a password field, and any page where suggestions never come back in plain fields.
+- [ ] Moving the focus forgets the text: type "my secret" in Notepad, click into a browser text box (and, separately, Tab to the next field of a form) and press Enter: Enter is not held (red Enter does not light), and nothing is typed into the new field when the focus moves while a suggestion shows (the old field keeps the shown suggestion selected).
+- [ ] Right after clicking into a field the first letter or two may get no suggestion (the field is being looked up): note whether that is noticeable when typing at normal speed, and whether any app never gets suggestions at all. Likely candidates (plain text needs an Edit or Document element with the keyboard focus): Notepad++ and other Scintilla editors, terminals (Windows Terminal, conhost), rich chat boxes (Discord, Slack, Gmail compose), Google Docs, game launchers. Also note whether suggestions are interrupted mid-word in apps that send focus events often.
+- [ ] Windows can remove a low-level hook after repeated timeouts (a stalled app, a long pause in the debugger) without telling Aether, so the status can still say the hook is in. Note whether that can be provoked (suspend the Aether process for 10 s with the hook in, resume) and whether switching the assist off and on restores the suggestions; report if suggestions stay dead while the status says active.
+- [ ] An elevated (administrator) window and a UAC prompt: note whether suggestions work, and that the hook does not block or delay typing there.
+- [ ] Antivirus and anti-cheat software: note any warning from the keyboard hook or the key injection; do not run it with a competitive game's anti-cheat active until this is known.
+- [ ] A second keyboard (laptop keyboard or another USB keyboard) in use at the same time: the assist responds to which keyboard? Note it.
+- [ ] A non-US keyboard layout (and an IME): typed suggestions are sent as US-layout keys; note what comes out for non-US layouts.
+- [ ] Quit Aether with the assist on: the hook is out first, the board is restored, the next launch starts the hook again (switch still on) and re-applies the Fn key only if it was lost.
+- [ ] No typed text is in `settings.json` or `aether.log` after a session.
+
+The Typing section (the page that holds the switch and settings), in the real Aether window:
+
+- [ ] The page reads clearly: Status, Mode and Settings on the left, How it works and Good to know on the right, nothing overlapping or cut off, no text box, the grey help text readable over the background. The Settings tab has no typing card and no stacked cards.
+- [ ] The top bar has ten tabs and does not overflow at your window size (below 1720 px only the active tab shows its name).
+- [ ] "Show likely next letters and Tab" off: no letter lights, no dark letters and no cyan Tab; your own lighting stays on those keys. On again: they return.
+- [ ] "Red Enter when a message is held" off: type a test secret (a made-up PIN you name as one) in Notepad and press Enter: it is still held, Enter is not red.
+- [ ] "Colour flash when the mode changes" off: Fn+B changes the mode with no flash. On: green, blue, red.
+- [ ] "Hold Enter on secrets and abuse" off: the same test text goes on the first Enter, also with Ctrl+Enter in a chat box. On again: it is held once.
+- [ ] "Use Fn keys for mode and speed line" off: Fn+B and Fn+Y are back to what they were before (check the Keymap tab's Fn layer), `settings.json` has no `typing.fn`, the mode still changes from the page and the tray, and it stays so after an unplug and a restart. On again: both Fn keys work.
+- [ ] Typing actuation - and +: each step is 0.1 mm and a key fires at the new depth at once (compare a low and a high value). Turn the assist off: your own actuation and Rapid Trigger values are back.
+- [ ] Start a game with the page open: the state line says "Paused: a game is running. It comes back by itself." Close it: the line says Active again.
+- [ ] Close the window to the tray, and separately leave the tab: suggestions and Fn+B keep working.
+- [ ] Change settings with the assist off, restart Aether, switch it on: they are as you left them.
+
+## Original-state backup (Rust app, WIN60 HE)
+Nothing below has run on a real board yet. Run these with the owner on the Win60 HE, one at a time. Each first change saves `backups\<board>\original.json` before it writes; restore writes the keyboard back to that original.
+
+- [ ] **a)** Connect and make one harmless change (set a static colour): `backups\<board>\original.json` appears BEFORE the change takes effect, and the colour change works.
+- [ ] **b)** Unplug during the snapshot: the change is refused with a message and no `original.json` is written. Plug in and retry: it works.
+- [ ] **c)** Every key answers the trigger read: the first write is not refused on a normal board. If it is refused, note the key index from the message.
+- [ ] **d)** Change some keys' actuation, a key remap, a macro and the paint, then Restore original state. Check the base AND Fn key layers (Fn+key combos still work, the keyboard is not stuck in Fn mode), macros, per-key actuation, dead band, switches and colours. All must return. The report must say what was not restorable (lighting mode, SOCD, poll rate).
+- [ ] **e)** After a restore, the active custom-colour slot and its colours are as before. (The firmware's "last written slot becomes active" rule is unverified on hardware.)
+- [ ] **f)** A macro slot that was never written before the first change reads as unused after a restore.
+- [ ] **g)** Undo last restore returns the changed state.
+- [ ] **h)** With typing assist or writing mode on, restore is refused or leaves those features off cleanly (writing mode is left first and its record cleared).
+- [ ] **i)** Host effect running (e.g. a music or wave effect): the first change still works, and the original colours saved are not a streamed frame (the snapshot is taken before streaming starts).
+- [ ] **j)** The effect engine is stopped during a restore and does not overwrite the colours afterwards.
+- [ ] **k)** Close and reopen the app, change something: `original.json` is unchanged (same hash shown in Settings).
+- [ ] **l)** Damaged original: edit one byte of `original.json`. Writes are refused with a message naming the file. Move the file away: writes work again.
+- [ ] **m)** Read the app's log output during all of the above: it contains no macro text and no key bindings.
+- [ ] **n)** The `firmware` and `build` values are shown nowhere in the logs.
+- [ ] **o)** A second keyboard of the same model gets its own folder (serial hash).
+
+### Writing mode, simple (2026-12-22): only the real board and a real keyboard hook can show these
+Nothing here has run yet: the tests use a fake typing thread, a fake hook and a fake board. Do not type anything private while the hook is in.
+
+- [ ] Writing page: one switch, a moving example (Type, Pause, Press Tab), and a closed "Options" with every setting. Fn+B shows a short Windows message (on, off, or why not). Settings can be changed while the switch is off, and the slider writes once when let go (check the Actuation read-back after a drag).
+- [ ] Switch on with an effect running (rainbow, a status bar, music): within a moment every key is a soft steady white, nothing animates, and only the typing colours show on top. Hints off by default: no letter lights; Enter goes red while a message is held. Turn Key hints on: the likely letters and Tab light up.
+- [ ] Brightness: change the lighting brightness in the Lighting tab while writing mode is on: the white follows. Lighting switched off in Aether: the keys stay dark when writing mode is switched on (no light appears), and come back dark when it is off.
+- [ ] Switch off (page, tray, or shortcut): the user's own effect/colour/brightness returns exactly, with no flash and no leftover white key. Same on start of a game and on quitting from the tray.
+- [ ] The shortcut: after turning writing mode on once from the page, Fn+B turns it off and on again in Notepad, a browser and an editor, with the hook in (on) and with the hook out (off, via the hotkey). One press is one flip: holding the key down must not flip it again (hold it for 3 s), and a quick double press flips twice. F13 must never type or reach the program.
+- [ ] The Fn patch stays while writing mode is off (Keymap tab, Fn layer: the two keys are still F13/F14); it is undone by the Shortcut keys switch in "Options" (Keyboard shortcut), and by Settings, Original keyboard state, which also turns writing mode off. A user who never turned writing mode on: the Fn layer is untouched (compare before and after a fresh install and a few launches).
+- [ ] Another program already owns F13 (a macro tool, a gaming overlay): the hotkey is refused, writing mode still turns on from the page, and nothing spins (CPU stays flat while the app idles with writing mode off).
+- [ ] Start a game (or a listed program): hook and hotkey both come out; Fn+B does nothing (check it does not flip the page switch); when the game ends the shortcut works again and the suggestion choice is the one you saved (not ghost text).
+- [ ] The tray: the Writing mode switch (checked while on), then Suggest automatically / Suggest when I press Tab (checked = saved choice, usable while off); no Off item; the tooltip says Writing mode, and "paused (game)" while a game runs.
+- [ ] Suggestion choice survives: choose When I press Tab, turn writing mode off and on, play a game, restart Aether: it is still When I press Tab.
+- [ ] Windows' own behaviour the tests cannot show: F13 pressed while the hook is going in or out, with the keyboard hook uninstalled by Windows (slow hook), and the toggle after the PC wakes from sleep.

@@ -271,7 +271,7 @@ function Hero({ ctx, store, modes, mode, setMode }) {
           mode={panelMode} layer="default" showPill={false} showFooter={false}
           selectedKeys={focus} setSelectedKeys={setFocus}
           ledMap={mode === "heatmap" && An ? An.heatLedMap(keys) : null}
-          actuationPoint={typeof ctx.actuation === "number" ? ctx.actuation : 1.70}
+          actuationPoint={null}
           rtPress={0} rtRelease={0}
           perKeyOverride={mode === "heatmap" ? null : override}
           liveDepths={mode === "live" ? ctx.liveDepths : null}
@@ -398,7 +398,7 @@ function TunePanel({ ctx, store }) {
         {An && An.SuggestionList ? <An.SuggestionList ctx={ctx} limit={3} compact/> : <Note>Analytics failed to load.</Note>}
       </div>
       <div className="flex items-center gap-3 h-4">
-        <span className={`flex-1 truncate font-mono text-[10.5px] ${st && st.tone === "ok" ? "text-[var(--accent)]" : "text-rose-300/90"}`}>{st ? st.msg : ""}</span>
+        <span className={`flex-1 truncate font-mono text-[10.5px] ${st && st.tone === "bad" ? "text-rose-300/90" : st && st.tone === "warn" ? "text-amber-300/90" : "text-[var(--accent)]"}`}>{st ? st.msg : ""}</span>
         {!(t && t.supported === false) && (
           <LinkBtn onClick={() => ctx.setSection("analytics")}>All suggestions, notes and Undo</LinkBtn>
         )}

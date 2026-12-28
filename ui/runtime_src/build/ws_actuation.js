@@ -96,8 +96,8 @@
       setBusy(true);
       try {
         const r = await applyActuation();
-        // Confirm only a write the board took (failures surface as a notice).
-        if (r && r.ok) flash(`Wrote ${mm.toFixed(2)}mm to ${n} key${n === 1 ? "" : "s"}${rt}`);
+        // Confirm only a write the board read back (failures surface as a notice).
+        if (r && r.ok && r.confirmed) flash(`Wrote ${mm.toFixed(2)}mm to ${n} key${n === 1 ? "" : "s"}${rt}`);
       } finally {
         setBusy(false);
       }
@@ -518,7 +518,6 @@
       perKeyActuation,
       perKeyTrigger,
       liveDepths,
-      actuation,
       calibrating,
       calibratedKeys,
       connected,
@@ -576,7 +575,7 @@
       className: "text-[var(--accent)]/90"
     }, "live travel"), travelTest ? "" : " (Travel Test off)", " · ", /*#__PURE__*/React.createElement("span", {
       className: "text-[var(--text)]/80"
-    }, "line = actuation point")), /*#__PURE__*/React.createElement("span", {
+    }, "right-edge line = actuation point")), /*#__PURE__*/React.createElement("span", {
       className: "flex items-center gap-2"
     }, !connected ? "offline: values are not from the board" : known ? `${known} keys read from the board` : "not read yet", /*#__PURE__*/React.createElement("button", {
       onClick: reread,
@@ -587,9 +586,10 @@
       layer: "default",
       selectedKeys,
       setSelectedKeys,
-      // Fallbacks for keys the board has not reported yet: the slider's
-      // point, and no RT (never a made-up pair).
-      actuationPoint: actuation,
+      // Keys the board has not reported yet are unknown: a dash and no RT.
+      // Never the slider's value, which made moving it look like every key
+      // had been rewritten.
+      actuationPoint: null,
       rtPress: 0,
       rtRelease: 0,
       perKeyOverride,
@@ -603,14 +603,13 @@
 
   /* ---- default placement ----
      Geometry persists per widget in localStorage and is written the first time
-     a widget mounts, so every user who has opened this tab has entries for the
-     five older widgets. Two cases:
-       * none saved, or every saved entry is still exactly its old default
-         (never moved/resized/minimized): use the new arrangement, keyboard on
-         top and the controls below it. The pristine old entries are dropped so
-         the shifted defaults apply (nothing the user chose is lost).
-       * anything customised: keep every saved entry as it is and put the
-         keyboard under the lowest widget, so it overlaps nothing. */
+     a widget mounts, so every user who has opened this tab has saved entries.
+       * none saved, or every saved entry is still exactly a default this app
+         shipped (never moved/resized/minimized): use NEW_DEFAULTS below the
+         keyboard. The untouched entries are dropped so they apply (nothing the
+         user chose is lost).
+       * anything customised: keep every saved entry as it is; if the keyboard
+         widget was never placed, put it under the lowest widget. */
   const OLD_DEFAULTS = {
     travel: {
       x: 40,
@@ -643,6 +642,22 @@
       h: 360
     }
   };
+  // OLD_DEFAULTS overlapped Switch and Calibration; these do not.
+  const NEW_DEFAULTS = {
+    ...OLD_DEFAULTS,
+    poll: {
+      x: 40,
+      y: 488,
+      w: 300,
+      h: 300
+    },
+    calib: {
+      x: 356,
+      y: 488,
+      w: 364,
+      h: 360
+    }
+  };
   const KB_H = 440,
     KB_GAP = 20;
   const KB_TOP = {
@@ -655,48 +670,47 @@
     ...d,
     y: d.y + KB_H + KB_GAP
   });
+  const shiftAll = set => Object.fromEntries(Object.entries(set).map(([id, d]) => [id, shifted(d)]));
+  // True when a saved entry is exactly `d`: never moved, resized or minimized.
+  const isAt = (g, d) => {
+    const p = g && g.pos || {},
+      s = g && g.size || {};
+    return !!g && !g.minimized && p.x === d.x && p.y === d.y && s.w === d.w && s.h === d.h;
+  };
   const planLayout = storage => {
     const geoKey = id => `aether-wgt:actuation:${id}`;
     const saved = {};
-    let customised = false;
+    const fresh = {
+      defaults: shiftAll(NEW_DEFAULTS),
+      keyboard: KB_TOP,
+      migrated: false
+    };
+    let kb = null;
     try {
-      if (!storage || storage.getItem(geoKey("keyboard"))) {
-        return {
-          defaults: OLD_DEFAULTS,
-          keyboard: KB_TOP,
-          migrated: false
-        }; // keyboard already placed
-      }
-      Object.entries(OLD_DEFAULTS).forEach(([id, d]) => {
+      if (!storage) return fresh;
+      const rawKb = storage.getItem(geoKey("keyboard"));
+      if (rawKb) kb = JSON.parse(rawKb);
+      Object.keys(OLD_DEFAULTS).forEach(id => {
         const raw = storage.getItem(geoKey(id));
-        if (!raw) return;
-        const g = JSON.parse(raw);
-        saved[id] = g;
-        const p = g && g.pos || {},
-          s = g && g.size || {};
-        if (g && (g.minimized || p.x !== d.x || p.y !== d.y || s.w !== d.w || s.h !== d.h)) customised = true;
+        if (raw) saved[id] = JSON.parse(raw);
       });
     } catch {
-      return {
-        defaults: OLD_DEFAULTS,
-        keyboard: KB_TOP,
-        migrated: false
-      };
+      return fresh;
     }
-    if (!customised) {
+    // Where an untouched entry sits: below the keyboard if it was already
+    // placed, at the pre-keyboard position otherwise.
+    const shipped = kb ? [shiftAll(OLD_DEFAULTS), shiftAll(NEW_DEFAULTS)] : [OLD_DEFAULTS];
+    const untouched = (!kb || isAt(kb, KB_TOP)) && shipped.some(set => Object.entries(saved).every(([id, g]) => isAt(g, set[id])));
+    if (untouched) {
       try {
         Object.keys(saved).forEach(id => storage.removeItem(geoKey(id)));
       } catch {}
-      const defaults = {};
-      Object.entries(OLD_DEFAULTS).forEach(([id, d]) => {
-        defaults[id] = shifted(d);
-      });
       return {
-        defaults,
-        keyboard: KB_TOP,
+        ...fresh,
         migrated: Object.keys(saved).length > 0
       };
     }
+    if (kb) return fresh; // saved entries win over these defaults
     let bottom = 0;
     Object.entries(OLD_DEFAULTS).forEach(([id, d]) => {
       const g = saved[id];

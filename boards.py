@@ -70,6 +70,8 @@ REGISTRY_PATH = os.path.join(HERE, "data", "board_registry.json")
 CAP_WIP = "wip"                                   # capability decoded from source only — not yet proven
 _MODE_LIST_SOURCES = ("static", "firmware", "hybrid")
 _DEADZONE_SCOPES = ("per-key", "global")
+# On-screen keyboard drawings (keyboard.jsx LAYOUTS), registry `uiLayout`.
+UI_LAYOUTS = ("60", "68", "69-iso", "75", "75-tri")
 # Direction-control kinds a lighting mode may expose. Booleans are also allowed:
 # False = no direction control, True = simple 0/1 direction byte (HFD boards).
 _DIRECTION_KINDS = ("lr", "ud", "all", "rotate", "gather")
@@ -182,6 +184,8 @@ def _validate_mode(slug, i, m):
             f"{slug}.lighting.modes[{i}].direction must be a bool or one of "
             f"{_DIRECTION_KINDS}, got {d!r}")
     out["direction"] = d
+    if "nameUnverified" in m:
+        out["nameUnverified"] = _bool_field(f"{slug}.lighting.modes[{i}].nameUnverified", m["nameUnverified"])
     return out
 
 
@@ -293,6 +297,7 @@ class BoardProfile:
     lighting: Optional[dict] = None      # per-board effect table + UI scales (validated)
     actuation: Optional[dict] = None     # per-board actuation facts (validated)
     offer_in_ui: Optional[bool] = None   # raw `offerInUi` declaration (None = undeclared)
+    ui_layout: Optional[str] = None      # on-screen drawing (None = inferred from the key codes)
 
     @property
     def vid_pid(self):
@@ -357,6 +362,9 @@ def _to_profile(b):
     offer = b.get("offerInUi")
     if offer is not None:
         _bool_field(f"{slug}.offerInUi", offer)
+    ui_layout = b.get("uiLayout")
+    if ui_layout is not None and ui_layout not in UI_LAYOUTS:
+        raise BoardRegistryError(f"{slug}.uiLayout must be one of {UI_LAYOUTS}, got {ui_layout!r}")
     return BoardProfile(
         slug=slug,
         name=b.get("name", slug),
@@ -373,6 +381,7 @@ def _to_profile(b):
         lighting=_validate_lighting(slug, b.get("lighting")),
         actuation=_validate_actuation(slug, b.get("actuation")),
         offer_in_ui=offer,
+        ui_layout=ui_layout,
     )
 
 

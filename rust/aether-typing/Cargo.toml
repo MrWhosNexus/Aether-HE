@@ -1,0 +1,28 @@
+[package]
+name = "aether-typing"
+description = "The makes-sense keyboard's jobs done by the app: a port of firmware/qmk/ms_qmk.c over the vendored C core (third_party/makes_sense)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+# This crate declares the C core but does not link it (aether-typing-c does), so it cannot build a test binary of its
+# own. Its tests are in aether-typing-c/tests.
+test = false
+doctest = false
+
+[dependencies]
+
+[target.'cfg(windows)'.dependencies]
+# UI Automation (password fields in browsers and modern apps). The version is the one wry already brings in.
+windows = { version = "=0.61.3", features = ["Win32_Foundation", "Win32_System_Com", "Win32_UI_Accessibility"] }
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_UI_Accessibility",
+    "Win32_System_ErrorReporting",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Threading",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }

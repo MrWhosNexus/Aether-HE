@@ -10,9 +10,14 @@ by `profile.protocol` (the registry field naming the packet-builder module):
                                        32-byte frames; ONE driver, the frame
                                        size comes from the registry frameLen
                                        via drivers.mini60.frame_len_for_profile)
-    "protocol_sonix"  -> NullDriver   (module exists, no driver yet — its
-                                       frames were FALSIFIED on the 80A2;
-                                       safer inert than wrong)
+                                       The AULA F75 HE (38A6:2729 wired,
+                                       0C45:FEFE "AULA F75 HE Dongle") rides
+                                       the same driver; the writes nobody ran
+                                       on an F75 are gated per slug there
+                                       (AETHER_EXPERIMENTAL=f75)
+    "protocol_sonix"  -> NullDriver   (a mis-parse of the HFD protocol; no
+                                       board uses it, the MINI60HE Max is on
+                                       protocol_mini60, lighting only)
     "protocol_sayo"   -> NullDriver   (lighting decoded; driver is follow-up)
     "protocol_magnet" -> MagnetDriver (Aula WIN 68 HE Max, 1CA2:1901 — captured
                                        lighting/per-key colour; actuation,
@@ -48,6 +53,34 @@ DRIVER_BY_PROTOCOL = {
 }
 
 
+class LightingOnlyDriver(BoardDriver):
+    """A board of a decoded family on which only LIGHTING is proven (registry
+    `actuation: "wip"`, e.g. the MINI60HE Max): the family driver's lighting
+    calls pass through, every other operation is BoardDriver's refusal."""
+
+    FEATURES = frozenset({"lighting", "lighting_read", "device_info"})
+
+    def __init__(self, inner):
+        super().__init__(inner.profile, inner.dev, inner._lock)
+        self._inner = inner
+
+    @property
+    def name(self):
+        return self._inner.name
+
+    def connect(self):
+        return self._inner.connect()
+
+    def device_info(self):
+        return self._inner.device_info()
+
+    def set_lighting(self, *args, **kwargs):
+        return self._inner.set_lighting(*args, **kwargs)
+
+    def get_lighting(self):
+        return self._inner.get_lighting()
+
+
 def get_driver(profile, device, lock=None):
     """Driver instance for `profile` (a boards.BoardProfile) bound to
     `device` (aula_device.AulaDevice) and the Api's write `lock`.
@@ -67,7 +100,11 @@ def get_driver(profile, device, lock=None):
             log.info("no driver implemented for protocol %r (%s) — board is "
                      "inert until one lands", proto, profile.name)
         return NullDriver(profile, device, lock)
-    return cls(profile, device, lock)
+    drv = cls(profile, device, lock)
+    caps = getattr(profile, "capabilities", None) or {}
+    if cls is Mini60Driver and caps.get("actuation") == "wip":
+        return LightingOnlyDriver(drv)
+    return drv
 
 
 def connected_profiles(registry, enumerate_fn=None):

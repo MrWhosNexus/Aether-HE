@@ -26,8 +26,9 @@ them.
 - **Light.** One small native window instead of a browser-based vendor suite and
   its background services. Close it and it waits in the tray; your lighting
   keeps running.
-- **Many keyboards, one app.** Every supported board gets the same features, and
-  features the stock software never had.
+- **Many keyboards, one app.** One app for every board, with the features each
+  board has been checked for (see [Supported keyboards](#supported-keyboards)),
+  including features the stock software never had.
 - **Built with owners.** Send your board's details and a short capture, and its
   support gets built from that. Owners who want to go deeper decode features,
   port tools and add things their stock app lacks.
@@ -49,6 +50,7 @@ them.
 | **Game profiles** | Detects a running game and switches to the profile you picked for it, then back when you quit. |
 | **SOCD, remap, macros** | SOCD pairs (incl. last-input-wins), key remaps and firmware macros that work with the app closed. |
 | **Virtual gamepad** | Hall-effect travel as Xbox 360 sticks and triggers (ViGEmBus on Windows, uinput on Linux; not available on macOS). |
+| **Writing mode** | Word suggestions and typo fixes in every program (as you type, or when you press Tab), done by a keyboard hook inside Aether while you switch it on: off by default and off while a game runs. One switch on the Writing page or in the tray menu. On the WIN 60 HE only, Fn+B switches it too (set up on its Fn layer the first time you turn it on) and its own key feel applies while it is on; your keys are put back exactly as they were. Boards that take host effects go calm while it is on (a soft steady white, no effects), then get their lighting back; the 2.4 GHz dongles do not. On other boards the Writing page says what is not available. Typed text is never saved or sent. Windows can silently drop a keyboard hook that was too slow, then writing mode shows on but does nothing: switch it off and on again. Windows, Rust app only. |
 | **Tray & mini mode** | Runs from the tray with a small effect panel; optional start-minimized. |
 
 ## Screenshots
@@ -72,13 +74,16 @@ them.
 <!-- BOARDS:START -->
 | Keyboard | Switches | Lighting | Actuation | Status |
 |----------|----------|----------|-----------|--------|
-| Aula Win60 HE | Hall-effect | ✅ | ✅ | Fully supported — hardware-verified |
-| Aula MINI 60 HE PRO (wired) | Hall-effect | ✅ | ✅ | Fully supported — hardware-verified (#6) |
-| Aula MINI 60 HE PRO (2.4 GHz dongle) | Hall-effect | ✅ | ✅ | Supported over RF — firmware effects only, no host streaming (#6) |
-| Aula WIN 68 HE | Hall-effect | 🚧 | 🚧 | Bring-up — auto-detected, shares the Win60 protocol; full 68-key layout and live travel confirmed from an owner's capture (#20), settings not yet round-tripped on hardware |
+| Aula Win60 HE | Hall-effect | ✅ | ✅ | Supported: tested on the maintainer's keyboard |
+| Aula MINI 60 HE PRO (wired) | Hall-effect | ✅ | ✅ | Supported: tested on the maintainer's keyboard (#6) |
+| Aula MINI 60 HE PRO (2.4 GHz dongle) | Hall-effect | ✅ | ✅ | Supported: tested on the maintainer's keyboard over RF; firmware effects only, no host streaming (#6) |
+| Aula WIN 68 HE | Hall-effect | ✅ | ✅ | Supported, reported by owners (#12, #20, #27); not tested by the maintainer |
+| AULA F75 HE (wired) | Hall-effect | 🚧 | 🚧 | Preview: a contributor drove this board with their own software, not with Aether; no live travel; dead zones and macros need `AETHER_EXPERIMENTAL=f75` |
+| AULA F75 HE (2.4 GHz dongle) | Hall-effect | 🚧 | 🚧 | Preview, as the wired F75; firmware effects only, no host streaming |
+| Aula WIN 68 HE Max | Hall-effect | 🚧 | 🚧 | Preview: lighting matches the vendor driver byte for byte (#7); the rest was run by a contributor from their own build, not from Aether; live travel needs `AETHER_EXPERIMENTAL=magnet` |
 | **Your board?** | — | — | — | **[Submit it →](https://github.com/MrWhosNexus/Aether-HE/issues/new?template=add-a-board.yml)** |
 
-**Recognised, but not drivable yet.** Aether identifies these boards, names them and draws their layout, but has no verified protocol for them — lighting and actuation stay switched off and they are not offered as selectable options anywhere in the app: **Aula KP-TE153** (Recognised and drawn from the vendor's own 69-key UK ISO layout, and it shares the Win60's protocol by USB identity — but no physical KP-TE153 has ever been driven by Aether, and the ISO PRCS hidCode remap leaves SOCD unverified for it. Not offered as a selectable board.), **Aula MINI60HE Max** (protocol decoded from a capture but never proven on hardware (#4)), **Aula MINI 60 HE PRO (alt PID 0x80B2)** (second hardware revision, no capture of its own (#6)), **Aula MINI 68 HE** (listed by the vendor driver, no capture), **Aula MINI 68 HE PRO** (listed by the vendor driver, no capture), **Aula MINI68 HE MAX** (listed by the vendor driver, no capture), **AULA F75 HE** (listed by the vendor driver, no capture), **Aula MINI60HE / MINI68HE MAX (2.4 GHz dongle)** (different transport from the decoded wired boards, no capture), **Aula Win60 HE Max** (layout added, needs captures (#5)), **Aula WIN 68 HE Max** (protocol decoded from a vendor-driver capture (#7): lighting and per-key colour drive when plugged in; actuation, live travel and SOCD wait for a hardware bring-up. Not offered in the picker until then.), **Aula WIN 60 HE Pro** (SayoDevice silicon (8089:0009). protocol_sayo reproduces the contributor's captures byte-for-byte, but nobody working on Aether owns this board, so no frame from Aether has ever reached one. Recognised, named and drawn; not offered.), **Aula F75 Tri-Mode** (in the registry, needs captures (#8)).
+**Recognised, but not drivable yet.** Aether identifies these boards, names them and draws their layout, but has no verified protocol for them — lighting and actuation stay switched off and they are not offered as selectable options anywhere in the app: **Aula KP-TE153** (Recognised and drawn from the vendor's own 69-key UK ISO layout, and it shares the Win60's protocol by USB identity — but no physical KP-TE153 has ever been driven by Aether, and the ISO PRCS hidCode remap leaves SOCD unverified for it. Not offered as a selectable board.), **Aula MINI60HE Max** (lighting decoded from a capture (#4), never proven on hardware; everything else is refused), **Aula MINI 60 HE PRO (alt PID 0x80B2)** (second hardware revision, no capture of its own (#6)), **Aula MINI 68 HE** (listed by the vendor driver, no capture), **Aula MINI 68 HE PRO** (listed by the vendor driver, no capture), **Aula MINI68 HE MAX** (listed by the vendor driver, no capture), **Aula MINI60HE / MINI68HE MAX (2.4 GHz dongle)** (different transport from the decoded wired boards, no capture), **Aula Win60 HE Max** (layout added, needs captures (#5)), **Aula WIN 60 HE Pro** (SayoDevice silicon (8089:0009). protocol_sayo reproduces the contributor's captures byte-for-byte, but nobody working on Aether owns this board, so no frame from Aether has ever reached one. Recognised, named and drawn; not offered.), **Aula F75 Tri-Mode** (in the registry, needs captures (#8)).
 <!-- BOARDS:END -->
 
 > This table is generated from [`data/boards.json`](data/boards.json)

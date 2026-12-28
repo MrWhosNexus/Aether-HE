@@ -356,7 +356,7 @@
       selectedKeys: focus,
       setSelectedKeys: setFocus,
       ledMap: mode === "heatmap" && An ? An.heatLedMap(keys) : null,
-      actuationPoint: typeof ctx.actuation === "number" ? ctx.actuation : 1.70,
+      actuationPoint: null,
       rtPress: 0,
       rtRelease: 0,
       perKeyOverride: mode === "heatmap" ? null : override,
@@ -496,7 +496,7 @@
     }) : /*#__PURE__*/React.createElement(Note, null, "Analytics failed to load.")), /*#__PURE__*/React.createElement("div", {
       className: "flex items-center gap-3 h-4"
     }, /*#__PURE__*/React.createElement("span", {
-      className: `flex-1 truncate font-mono text-[10.5px] ${st && st.tone === "ok" ? "text-[var(--accent)]" : "text-rose-300/90"}`
+      className: `flex-1 truncate font-mono text-[10.5px] ${st && st.tone === "bad" ? "text-rose-300/90" : st && st.tone === "warn" ? "text-amber-300/90" : "text-[var(--accent)]"}`
     }, st ? st.msg : ""), !(t && t.supported === false) && /*#__PURE__*/React.createElement(LinkBtn, {
       onClick: () => ctx.setSection("analytics")
     }, "All suggestions, notes and Undo")));

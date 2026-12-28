@@ -484,11 +484,16 @@
     emit();
     try {
       const r = await ctx.applyTuneSuggestion(s);
-      if (r && r.ok) {
+      if (r && r.ok && r.confirmed) {
         store.lastApplied = {
           s
         };
         setStatus("ok", `${s.label}: ${s.suggested_mm.toFixed(2)} mm written and read back`);
+      } else if (r && r.ok) {
+        store.lastApplied = {
+          s
+        }; // it may have landed: keep Undo
+        setStatus("bad", `${s.label}: sent, but not confirmed by the keyboard`);
       } else {
         setStatus("bad", `Not applied: ${r && r.error || "no reply"}`);
       }
@@ -509,9 +514,11 @@
     emit();
     try {
       const r = await ctx.applyTuneSuggestion(back);
-      if (r && r.ok) {
+      if (r && r.ok && r.confirmed) {
         store.lastApplied = null;
         setStatus("ok", `${last.s.label}: back to ${last.s.current_mm.toFixed(2)} mm`);
+      } else if (r && r.ok) {
+        setStatus("bad", `${last.s.label}: sent, but not confirmed by the keyboard`);
       } else {
         setStatus("bad", `Undo failed: ${r && r.error || "no reply"}`);
       }
