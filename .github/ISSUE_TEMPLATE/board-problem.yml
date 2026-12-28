@@ -1,0 +1,47 @@
+name: "🛠️ My keyboard stopped working"
+description: "A keyboard Aether drove before, or should drive, is misbehaving. Attach the zip from Aether Capture."
+title: "[Problem] <Model>"
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Attach the zip saved by Aether Capture** (drag it into the "What happened" box).
+        Nothing is uploaded for you. Issues here are **public**, and the zip records
+        key presses and your device list: read
+        [PRIVACY.md](https://github.com/MrWhosNexus/Aether-HE/blob/main/PRIVACY.md) first.
+        Walkthrough: [docs/REPORT_A_PROBLEM.md](https://github.com/MrWhosNexus/Aether-HE/blob/main/docs/REPORT_A_PROBLEM.md)
+
+  - type: input
+    id: board
+    attributes:
+      label: Keyboard
+      placeholder: "e.g. Aula Win60 HE"
+    validations:
+      required: true
+
+  - type: input
+    id: firmware
+    attributes:
+      label: Keyboard firmware
+      description: Leave blank if unknown.
+
+  - type: input
+    id: aether-version
+    attributes:
+      label: Aether version
+      description: Leave blank if unknown.
+
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: "e.g. Windows 11"
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: "What stopped working, and since when (a firmware update?). Attach the zip here."
+    validations:
+      required: true

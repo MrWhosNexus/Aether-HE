@@ -75,6 +75,10 @@ class BoardDriver:
     #: Feature keys this driver actually implements (see supports()).
     FEATURES = frozenset()
 
+    #: Names of read-only methods the diagnostic tool may call
+    #: (capture_tool/probe.py). Never list anything that writes a setting.
+    DIAG_PROBES = ()
+
     #: "per-key" or "global" — how set_deadband applies. The MINI 60 HE PRO
     #: stores dead zones in a global config table, not per key.
     DEADBAND_SCOPE = "per-key"

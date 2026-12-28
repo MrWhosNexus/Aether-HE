@@ -50,6 +50,7 @@ import analytics
 import overlays
 import music
 from tools import board_submission
+from capture_tool import bundle, collect
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("aether.web")
@@ -153,35 +154,10 @@ class Api:
 
     # ---- board submission (in-app) ----
     def list_hid_devices(self):
-        """Devices for the submit-a-board picker. Read-only enumeration, collapsed
-        by (vid, pid, interface): a keyboard exposes one physical interface as
-        several HID usage collections, so raw enumeration lists it many times with
-        indistinguishable rows. Group them, keep the first openable path, and list
-        every usage_page on that interface so the user can tell them apart."""
+        """Devices for the submit-a-board picker (collect.list_devices: read-only
+        enumeration, one row per vid/pid/interface)."""
         try:
-            groups = {}
-            order = []
-            for d in hid.enumerate():
-                iface = d.get("interface_number", -1)
-                key = (d.get("vendor_id", 0), d.get("product_id", 0), iface)
-                path = d.get("path")
-                path = path.decode("utf-8", "replace") if isinstance(path, bytes) else str(path)
-                up = f"0x{d.get('usage_page', 0):04x}"
-                if key not in groups:
-                    order.append(key)
-                    groups[key] = {
-                        "path": path,  # first path for this interface — any collection reads fine
-                        "vid": f"0x{d.get('vendor_id', 0):04x}",
-                        "pid": f"0x{d.get('product_id', 0):04x}",
-                        "manufacturer": d.get("manufacturer_string") or "",
-                        "product": d.get("product_string") or "",
-                        "usage_page": up,
-                        "usage_pages": [up],
-                        "interface_number": iface,
-                    }
-                elif up not in groups[key]["usage_pages"]:
-                    groups[key]["usage_pages"].append(up)
-            return {"ok": True, "devices": [groups[k] for k in order]}
+            return {"ok": True, "devices": collect.list_devices(hid.enumerate)}
         except Exception as e:
             return {"ok": False, "error": str(e)}
 
@@ -322,34 +298,16 @@ class Api:
                             # Idle: 100 Hz is plenty — each pass drains up to
                             # 256 queued reports, so nothing is lost.
                             time.sleep(0.01)
+
+                self._cap_thread = threading.Thread(target=loop, daemon=True)
+                self._cap_thread.start()
             else:
                 # Unknown board: fresh read-only handle, never written to.
-                dev = hid.device()
-                dev.open_path(path.encode() if isinstance(path, str) else path)
-                dev.set_nonblocking(True)
-                self._cap_dev = dev
-
-                def loop():
-                    last_hex = None
-                    kept = 0
-                    while not stop_ev.is_set() and kept < self._CAP_MAX_REPORTS:
-                        try:
-                            r = dev.read(64, timeout_ms=50)
-                        except Exception:
-                            break
-                        if r:
-                            hx = bytes(r).hex()
-                            if hx == last_hex:
-                                continue  # drop consecutive duplicate telemetry frame
-                            last_hex = hx
-                            with lock:
-                                buf.append({"t": int((time.time() - t0) * 1000), "hex": hx})
-                            kept += 1
-                        else:
-                            time.sleep(0.005)
-
-            self._cap_thread = threading.Thread(target=loop, daemon=True)
-            self._cap_thread.start()
+                cap = collect.ReadOnlyCapture(
+                    hid.device, path, self._CAP_MAX_REPORTS,
+                    buf=buf, lock=lock, stop=stop_ev, t0=t0)
+                cap.start()
+                self._cap_ro = cap
             return {"ok": True}
         except Exception as e:
             return {"ok": False, "error": str(e)}
@@ -386,10 +344,10 @@ class Api:
                 # otherwise be stranded on a dead stream, so bring it back.
                 self._restore_shared_reader()
             else:
-                dev = getattr(self, "_cap_dev", None)
-                if dev:
-                    dev.close()
-            self._cap_dev = None
+                cap = getattr(self, "_cap_ro", None)
+                self._cap_ro = None
+                if cap:
+                    cap.stop()
             self._cap_shared = False
             self._cap_armed = False
             return {"ok": True}
@@ -1061,6 +1019,9 @@ class Api:
             return None
         cap = getattr(self, "_cap_thread", None)
         if cap is not None and cap.is_alive():
+            return None
+        ro = getattr(self, "_cap_ro", None)       # read-only capture
+        if ro is not None and ro.running():
             return None
         rx_age = getattr(dev, "rx_age", None)
         if rx_age is None:
@@ -2758,25 +2719,8 @@ class Api:
 
     @staticmethod
     def _is_submission_url(url):
-        """Only this repo's new-issue form, over https. The URL arrives over the
-        JS bridge: anything else (file:, custom schemes, other hosts) would let
-        an injected script launch programs or phish through the OS browser."""
-        import urllib.parse
-        import version
-        if not isinstance(url, str) or len(url) > 8192:
-            return False
-        # urlsplit silently strips tabs/newlines, but webbrowser.open gets the
-        # raw string: the real form URL is fully percent-encoded, so refuse
-        # any control character or space.
-        if any(ord(c) <= 32 or ord(c) == 127 for c in url):
-            return False
-        try:
-            u = urllib.parse.urlsplit(url)
-        except ValueError:
-            return False
-        return (u.scheme == "https" and u.netloc == "github.com"
-                and u.path == f"/{version.GITHUB_REPO}/issues/new"
-                and not u.fragment)
+        """Only this repo's new-issue form (capture_tool.bundle.is_issue_url)."""
+        return bundle.is_issue_url(url)
 
     def open_submission_url(self, url):
         """Open the pre-filled GitHub issue in the default browser."""

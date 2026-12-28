@@ -28,6 +28,8 @@ class Win60Driver(BoardDriver):
         "device_info", "macros",
     })
     DEADBAND_SCOPE = "per-key"
+    DIAG_PROBES = ("device_info", "read_init_info", "read_max_trigger_travel",
+                   "read_switch_list")
 
     #: Macro storage limits (cmd 25; see protocol.py's macro section).
     MACRO_SLOTS = protocol.MACRO_SLOTS

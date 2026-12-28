@@ -84,6 +84,9 @@ them.
 > This table is generated from [`data/boards.json`](data/boards.json)
 > (`python tools/gen_boards_table.py --write`).
 
+**Keyboard stopped working?** See
+[Report a keyboard problem](docs/REPORT_A_PROBLEM.md).
+
 ## Add your keyboard
 
 **Own a Hall-effect or RGB keyboard Aether doesn't drive yet? Send its data.**

@@ -94,6 +94,7 @@ jobs:
           path: |
             dist/AetherHE-Setup.exe
             dist/AetherHE-windows.zip
+            dist/AetherCapture.exe
           if-no-files-found: error
 
   # ------------------------------------------------------------------- Linux --
@@ -218,12 +219,12 @@ jobs:
           set -euo pipefail
           # Windows assets are mandatory — a missing one is a real failure and
           # must not be silently skipped by fail_on_unmatched_files: false.
-          for f in artifacts/windows/AetherHE-Setup.exe artifacts/windows/AetherHE-windows.zip; do
+          for f in artifacts/windows/AetherHE-Setup.exe artifacts/windows/AetherHE-windows.zip artifacts/windows/AetherCapture.exe; do
             if [ ! -f "$f" ]; then
               echo "::error::required Windows asset missing: $f"; exit 1
             fi
           done
-          FILES=$'artifacts/windows/AetherHE-Setup.exe\nartifacts/windows/AetherHE-windows.zip'
+          FILES=$'artifacts/windows/AetherHE-Setup.exe\nartifacts/windows/AetherHE-windows.zip\nartifacts/windows/AetherCapture.exe'
           if [ -f artifacts/linux/AetherHE.flatpak ]; then
             FILES="$FILES"$'\nartifacts/linux/AetherHE.flatpak'
           else

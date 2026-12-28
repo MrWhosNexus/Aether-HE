@@ -22,6 +22,9 @@ venv-web\Scripts\python.exe ui\runtime_src\build_runtime.py || exit /b 1
 echo === Running PyInstaller ===
 venv-web\Scripts\pyinstaller.exe --clean --noconfirm AetherHE.spec || exit /b 1
 
+echo === Building Aether Capture (diagnostic tool) ===
+venv-web\Scripts\pyinstaller.exe --clean --noconfirm AetherCapture.spec || exit /b 1
+
 echo === Zipping dist\AetherHE -^> dist\AetherHE-windows.zip ===
 if exist dist\AetherHE-windows.zip del dist\AetherHE-windows.zip
 powershell -NoProfile -Command "Compress-Archive -Path dist\AetherHE\* -DestinationPath dist\AetherHE-windows.zip -Force" || exit /b 1
@@ -44,4 +47,5 @@ echo Done.
 echo   Folder app:   dist\AetherHE\AetherHE.exe
 echo   Shareable:    dist\AetherHE-windows.zip
 echo   Installer:    dist\AetherHE-Setup.exe
+echo   Diagnostic:   dist\AetherCapture.exe
 endlocal

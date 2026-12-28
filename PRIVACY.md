@@ -72,6 +72,45 @@ Captures and photos posted to the project's issues may be used to add support
 for that board, and parts of them (as decoded packets) may appear in this
 repository's tests and notes.
 
+## Aether Capture (problem reports)
+
+[Aether Capture](docs/REPORT_A_PROBLEM.md) is a separate Windows tool. It saves
+a zip in `%LOCALAPPDATA%\AetherHE\diagnostics\` and never uploads it.
+
+The box **Let the tool ask the board read-only questions** is ticked by default.
+A supported, recognised keyboard is then sent read-only questions, plus the
+request that turns on its key-travel stream if it has one
+([conditions](SECURITY.md#aether-capture-problem-reports)). Untick it to keep the
+capture passive. Unknown keyboards are never sent anything, and `--cli` sends
+nothing.
+
+| File in the zip | Contents |
+|---|---|
+| `manifest.json` | Format name, tool version, names and sizes of the other files. |
+| `report.json`: system | Windows release and version, CPU type, Python and tool versions, whether Aether is running, the installed Aether version, and the local time and time zone of the report. |
+| `report.json`: devices | **Every HID device on the computer**, not only the keyboard (mice, headsets, controllers and so on): vendor and product IDs, maker and product names, interface numbers, usage pages and the Windows device path. A device path or name can identify a particular device. |
+| `report.json`: board and problem | The picked keyboard's name, IDs and firmware, and the problem type and text you entered. |
+| `report.json`: capture | Up to 512 raw reports from the picked interface, each with its time in milliseconds since the capture started. **This can show which keys you pressed, in what order, when and how deep.** |
+| `report.json`: probe | Only if the read-only questions box was left ticked (the default): the bytes sent and received and the decoded answers, such as firmware and build date, or lighting and per-key actuation settings, or the error. |
+| `logs/` | The last 256 KB of each of `aether.log`, `aether.log.1`, `aether.log.2` and `aether-crash.log`, where present. |
+| `settings-summary.json` | Only: start minimized, auto update, key statistics on, game auto-switch, auto connect, last section, number of profiles. No profile, macro or game names. |
+
+Your Windows user name is replaced with `<user>` in the text and in folder
+paths under `Users`. This is a text replacement, not a guarantee: a name shorter
+than three letters is only replaced in paths, and a real name that differs from
+your user name (in a device name or your description) stays. Read the files with
+**Show** before attaching.
+
+**What leaves your computer:** nothing until you act, with one exception.
+**Save and open issue** opens GitHub's new-issue page in your browser, and the
+page's address carries the keyboard name, firmware, Aether version, Windows
+version and your description, so GitHub receives those when the page loads. The
+zip is only sent if you attach it. Issues are **public**.
+
+A working copy of the zip is kept in a temporary folder while the window is
+open and removed when you close it (if the tool crashes or is killed, it can
+stay in your %TEMP% folder). The saved zip stays until you delete it.
+
 ## Children
 
 Aether is a hardware utility and does not knowingly collect data from anyone.
