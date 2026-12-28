@@ -1,5 +1,5 @@
 //! KeyMap must derive exactly what the Python reference derives from the same
-//! layout file (tools/golden/gen_keymap_golden.py -> tests/golden/keymap.json).
+//! layout file (tools/golden/gen_keymap_golden.py -> tests/golden/keymap_golden.json).
 
 use aether_device::KeyMap;
 use serde_json::Value;
@@ -10,7 +10,7 @@ fn keymap_matches_python_reference() {
     let km = KeyMap::from_json(&std::fs::read_to_string(format!("{root}/ui/keymap.json")).unwrap())
         .unwrap();
     let gold: Value = serde_json::from_str(
-        &std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/golden/keymap.json"))
+        &std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/golden/keymap_golden.json"))
             .unwrap(),
     )
     .unwrap();

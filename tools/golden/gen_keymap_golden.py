@@ -19,7 +19,7 @@ out = {
     "code_of_index": {str(i): c for i, c in sorted(km.code_of_index.items())},
     "layer_indices": sorted(km.layer_indices),
 }
-path = os.path.join(ROOT, "rust", "aether-device", "tests", "golden", "keymap.json")
+path = os.path.join(ROOT, "rust", "aether-device", "tests", "golden", "keymap_golden.json")
 with open(path, "w", encoding="utf-8", newline="\n") as f:
     json.dump(out, f, indent=1)
     f.write("\n")
