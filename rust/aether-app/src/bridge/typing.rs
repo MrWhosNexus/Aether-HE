@@ -18,8 +18,9 @@
 //!   the hook goes in and out only for the saved switch, a game and quitting, never because a window opened, closed,
 //!   hid or polled.
 //! - Writing mode on with a keyboard connected: snapshot every key (saved BEFORE the first write), write the typing
-//!   actuation, make every key a calm steady white with only the typing colours on top (the overlay layer owns the
-//!   frame, so no effect shows through; lighting the user switched off stays off). Off, a running game, a
+//!   actuation, make every key a calm steady white, or dark while the likely letters light up, with only the typing
+//!   colours on top (the overlay layer owns the frame, so no effect shows through; lighting the user switched off
+//!   stays off). Off, a running game, a
 //!   disconnect or quitting: put everything back. The record is deleted only after every write was read back, and
 //!   kept if it belongs to another board.
 //! - The Fn keys: the first time the user turns writing mode on (and `fnKeys` is not switched off), Fn+B (Fn+Space
@@ -994,6 +995,7 @@ impl Bridge {
                 self.tin().fn_state = FnState::Pending;
             }
             self.typing_push_options(host, next.typing, false);
+            self.typing_calm_refresh(s);
         }
         if let Some((mm, changed)) = actuation {
             let saved = (|| {
@@ -1010,6 +1012,7 @@ impl Bridge {
                         typing.opts_raw = before.opts_raw.clone();
                         let _ = self.save_typing(&typing);
                         self.typing_push_options(host, before.opts.typing, false);
+                        self.typing_calm_refresh(s);
                     }
                 }
                 return Err(e);
@@ -1432,11 +1435,15 @@ impl Bridge {
                 || self.fx_lock().as_ref().is_some_and(|e| e.is_running()))
     }
 
-    /// How much of the calm white the typing mode shows: the user's brightness, nothing where they switched their
-    /// lighting off. Their last `set_light` / `set_custom_colors` says; a host effect they started (which does not
+    /// How much of the calm white the typing mode shows: none while the likely letters light up (only they are to be
+    /// seen, on a dark board, as upstream leaves the letters around them dark). Else the user's brightness, nothing
+    /// where they switched their lighting off. Their last `set_light` / `set_custom_colors` says; a host effect they started (which does not
     /// say) counts as on. Lighting nobody has set yet is dark rather than a guess.
     fn typing_calm_level(&self, s: &Session) -> f64 {
         use super::session::LastLight;
+        if self.tin().options.is_some_and(|o| o.light_suggestions) {
+            return 0.0;
+        }
         let max = s.board.lighting_i64("brightnessMax", 4).max(1) as f64;
         let scale = |b: i64| (b as f64 / max).clamp(0.0, 1.0);
         let effect = !s.carrier_on && self.fx_lock().as_ref().is_some_and(|e| e.is_running());
@@ -3833,6 +3840,34 @@ mod tests {
         // And off with writing mode on: the user's own lighting, exactly, is sent again.
         assert_eq!(f.disable()["ok"], true);
         assert_eq!(f.d.writes.lock().unwrap().last(), Some(&Write::Light([7, 11, 13])));
+    }
+
+    #[test]
+    fn with_likely_letters_on_the_board_is_dark_but_for_them_and_the_switch_shows_at_once() {
+        let f = lights_fixture("typing-hints-dark");
+        let hints = |on: bool| f.b.call("typing_set", &[json!({"lights": {"suggestions": on}})]);
+        assert_eq!(f.enable()["ok"], true);
+        wait_frame(&f, |frame| !frame.is_empty() && frame.values().all(|rgb| *rgb == CALM));
+        // Switched on while writing: dark before a letter is typed.
+        assert_eq!(hints(true)["ok"], true);
+        wait_frame(&f, |frame| !frame.is_empty() && frame.values().all(|rgb| *rgb == [0, 0, 0]));
+        let a = keymap().index_of_code["A"] as i64;
+        f.b.typing_event(TypingEvent::Lights(vec![("A", [200; 3]), ("B", [0; 3])]));
+        wait_frame(&f, |frame| {
+            frame.len() > 40 && frame.iter().all(|(k, rgb)| *rgb == if *k == a { [200; 3] } else { [0; 3] })
+        });
+        // A new brightness does not bring the white back.
+        assert_eq!(f.b.call("set_light", &[json!(0), json!(7), json!(11), json!(13), json!(2)])["ok"], true);
+        f.b.typing_event(TypingEvent::Lights(vec![]));
+        wait_frame(&f, |frame| !frame.is_empty() && frame.values().all(|rgb| *rgb == [0, 0, 0]));
+        // Off and on again: dark from the start.
+        assert_eq!(f.disable()["ok"], true);
+        assert_eq!(f.d.writes.lock().unwrap().last(), Some(&Write::Light([7, 11, 13])));
+        assert_eq!(f.enable()["ok"], true);
+        wait_frame(&f, |frame| !frame.is_empty() && frame.values().all(|rgb| *rgb == [0, 0, 0]));
+        assert_eq!(hints(false)["ok"], true);
+        wait_frame(&f, |frame| !frame.is_empty() && frame.values().all(|rgb| rgb[0] > 80 && rgb[0] == rgb[2]));
+        assert_eq!(f.disable()["ok"], true);
     }
 
     #[test]
