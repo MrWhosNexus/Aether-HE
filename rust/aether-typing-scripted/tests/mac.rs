@@ -766,3 +766,25 @@ fn a_field_that_names_a_password_is_known_by_its_words() {
         assert!(!names_a_password(text), "{text}");
     }
 }
+
+// ---- macOS objects -----------------------------------------------------------------------------------------------
+
+/// Releasing null ends the program. An app that has no answer for a question gives null, so this happened as soon as
+/// the writing mode was on.
+#[test]
+fn null_is_no_object_and_is_never_released() {
+    // SAFETY: null is allowed.
+    assert!(unsafe { aether_typing::mac_sys::Owned::new(std::ptr::null()) }.is_none());
+}
+
+/// Live: asks the app in front what has the focus, as the writing mode does. Which app that is, and whether this may
+/// ask, is up to the computer: it must only come back. `cargo test -p aether-typing-scripted --test mac -- --ignored`
+#[test]
+#[ignore = "asks the real app in front"]
+fn the_real_app_in_front_can_be_asked() {
+    println!("allowed to ask: {}", aether_typing::mac_sys::trusted());
+    for _ in 0..20 {
+        println!("{:?}", mac_focus::look_once());
+        std::thread::sleep(Duration::from_millis(200));
+    }
+}

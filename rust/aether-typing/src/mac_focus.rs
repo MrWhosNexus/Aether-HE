@@ -595,6 +595,22 @@ fn lookups(run_loop: Owned, stop: &AtomicBool) {
     }
 }
 
+/// For the live test: the lookup thread's own questions, asked now of whatever app has the keys. Everything but the
+/// board and the clicks; moves are heard by nobody, as the run loop never runs.
+#[doc(hidden)]
+pub fn look_once() -> Option<(Option<String>, FieldKind)> {
+    // SAFETY: plain object creation; the run loop is this thread's.
+    let (everything, run_loop) = unsafe {
+        let everything = Owned::new(AXUIElementCreateSystemWide())?;
+        AXUIElementSetMessagingTimeout(everything.get(), AX_TIMEOUT_SECONDS);
+        (everything, Owned::retained(CFRunLoopGetCurrent().cast_const()))
+    };
+    let mut lookup = Lookup { everything, run_loop, app: None, opened: HashMap::new() };
+    let pid = focused_app(&lookup.everything)?;
+    let (kind, _) = lookup.look(pid, &AtomicBool::new(false));
+    Some((bundle_id(pid), kind))
+}
+
 /// The watcher's two threads. Dropping it stops them; every answer is forgotten.
 pub(crate) struct FocusWatch {
     stop: Arc<AtomicBool>,

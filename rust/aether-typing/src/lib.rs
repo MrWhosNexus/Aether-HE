@@ -42,8 +42,10 @@ mod mac_main;
 pub mod mac_secret;
 #[cfg(target_os = "macos")]
 pub mod mac_send;
+// Public for the tests only.
 #[cfg(target_os = "macos")]
-mod mac_sys;
+#[doc(hidden)]
+pub mod mac_sys;
 
 // For the tests.
 #[cfg(target_os = "macos")]

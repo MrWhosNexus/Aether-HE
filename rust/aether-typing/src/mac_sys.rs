@@ -242,7 +242,8 @@ impl Owned {
     /// # Safety
     /// `cf` is null or an object whose count is the caller's to give away.
     pub unsafe fn new(cf: CFTypeRef) -> Option<Owned> {
-        (!cf.is_null()).then_some(Owned(cf))
+        // Not `then_some`: that makes the `Owned` first, and dropping one of null ends the program.
+        (!cf.is_null()).then(|| Owned(cf))
     }
 
     /// Takes a count of its own.
