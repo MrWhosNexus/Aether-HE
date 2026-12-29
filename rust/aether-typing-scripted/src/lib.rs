@@ -2,8 +2,8 @@
 //! so the tests can check what the keyboard does with an answer, not what a model would answer. Nothing depends on
 //! this crate; its tests run upstream's `tests/test_keyboard.py` against `aether-typing`.
 //!
-//! A binary or test has to use something from this crate, or the C is not linked into it. Windows only.
-#![cfg(windows)]
+//! A binary or test has to use something from this crate, or the C is not linked into it. Windows and macOS.
+#![cfg(any(windows, target_os = "macos"))]
 
 pub use aether_typing::Engine;
 

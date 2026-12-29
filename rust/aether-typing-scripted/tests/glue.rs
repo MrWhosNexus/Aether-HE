@@ -4,13 +4,13 @@
 //!
 //! Each test says in its comment which line of `ms_qmk.c` (or which PC difference) it stands for; the table in
 //! `docs/typing-assist-behaviour.md` has the same names.
-#![cfg(windows)]
+#![cfg(any(windows, target_os = "macos"))]
 
 mod common;
 
 use std::collections::BTreeMap;
 
-use aether_typing::win_host::Update;
+use aether_typing::host::Update;
 use aether_typing::{
     KeyEvent, KeyId, LightPlan, Mode, Origin, Reaction, Typist, Verdict, STATS_KEY, TOGGLE_KEY,
 };
@@ -846,7 +846,7 @@ impl Board {
             match update {
                 Update::Mode(mode) => self.mode = Some(mode),
                 // The shortcut is the app's business (writing mode on and off); the tests of it are in shortcut.rs.
-                Update::Toggle => {}
+                Update::Toggle | Update::HookLost => {}
                 Update::Lights(LightPlan(plan)) => {
                     self.over = plan
                         .into_iter()
@@ -1104,7 +1104,7 @@ fn without_a_ready_core_the_stats_key_types_nothing() {
 /// calls the hook before it returns).
 #[test]
 fn a_key_pressed_while_a_fix_is_being_sent_lands_after_it() {
-    use aether_typing::win_host::{flush, hook_key, Core};
+    use aether_typing::host::{flush, hook_key, Core};
     use aether_typing::Typist;
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;

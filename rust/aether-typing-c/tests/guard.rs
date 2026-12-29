@@ -1,6 +1,6 @@
 //! The guard at Enter as built: the vendored secrets.c and guard.c with the packed classifier, through `Engine`.
 //! Every secret here is made up (a test card number, the AWS documentation's example key, zeros).
-#![cfg(windows)]
+#![cfg(any(windows, target_os = "macos"))]
 
 use aether_typing::{Engine, Mode, Verdict};
 

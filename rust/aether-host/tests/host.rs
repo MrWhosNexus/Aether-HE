@@ -173,6 +173,8 @@ fn music_no_device_error_and_retry_paths() {
     let s = src(&sc, (true, None));
     s.start();
     until("open fail", || s.state() == State::NoDevice && sc.lock().unwrap().opens >= 2);
+    let why = s.status()["reason"].as_str().unwrap_or_default().to_string();
+    assert!(why.starts_with("Audio capture failed: "), "the device is there, so the real reason is shown: {why}");
     s.stop();
 
     // enter() fails -> error, thread ends
@@ -246,7 +248,13 @@ fn music_status_matches_python_shapes() {
     let mut keys = keys;
     keys.sort();
     assert_eq!(keys, want);
-    assert_eq!(availability().0, cfg!(windows));
+    let (ok, reason) = availability();
+    assert_eq!(ok, reason.is_none());
+    if cfg!(target_os = "macos") {
+        assert!(ok || reason.as_deref() == Some(MSG_MACOS_TOO_OLD));
+    } else {
+        assert_eq!(ok, cfg!(windows));
+    }
 }
 
 // ======================= sensors =======================

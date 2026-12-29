@@ -1,7 +1,7 @@
 //! The real build of the core: `build.rs` compiles third_party/makes_sense/ with the real model engine, and this
 //! embeds the packed model, word list and guard the upstream firmware loads. A binary or test has to use something
-//! from this crate, or the C is not linked into it. Windows only.
-#![cfg(windows)]
+//! from this crate, or the C is not linked into it. Windows and macOS.
+#![cfg(any(windows, target_os = "macos"))]
 
 pub use aether_typing::Engine;
 

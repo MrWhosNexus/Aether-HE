@@ -1,5 +1,5 @@
 //! Forgotten text does not stay in the core's memory, and erasing it types nothing. No hook, no injected key.
-#![cfg(windows)]
+#![cfg(any(windows, target_os = "macos"))]
 
 use aether_typing::{Computer, Engine, KeyEvent, KeyId, Mode, Mods, Origin, Typist};
 use aether_typing_c::{model_cache_is_clear, residue};

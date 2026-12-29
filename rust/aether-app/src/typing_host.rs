@@ -1,4 +1,4 @@
-//! The real typing host (Windows): `aether-typing`'s thread, the keyboard hook and the makes-sense model behind the
+//! The real typing host (Windows and macOS): `aether-typing`'s thread, the keyboard hook and the makes-sense model behind the
 //! bridge's [`TypingHost`] trait. Built only in `main`; no test ever starts it (tests use a fake host, so no test
 //! installs a hook or injects a key).
 //!
@@ -6,9 +6,13 @@
 //! the bridge's pump thread, which is where the bridge's locks are taken.
 
 use crate::bridge::{TypingEvent, TypingHost, TypingMode, TypingOptions};
-use aether_typing::win_host::{TypingThread, Update};
-use aether_typing::Mode;
+use aether_typing::{host::Update, Mode, TypingThread};
 use std::sync::mpsc::Sender;
+
+/// Why the hook is out on a Mac that has not allowed it.
+#[cfg(target_os = "macos")]
+const NEEDS_PERMISSION: &str = "Allow Aether HE in System Settings > Privacy & Security > Accessibility, then turn \
+                                writing mode on again.";
 
 pub struct RealTypingHost {
     thread: TypingThread,
@@ -40,6 +44,7 @@ pub fn event_from(update: Update) -> Option<TypingEvent> {
             Some(TypingEvent::Lights(plan.0.iter().map(|(led, rgb)| (led.design_code(), *rgb)).collect()))
         }
         Update::Toggle => Some(TypingEvent::Toggle),
+        Update::HookLost => Some(TypingEvent::HookLost),
     }
 }
 
@@ -75,6 +80,16 @@ impl TypingHost for RealTypingHost {
     fn set_shortcut(&self, armed: bool) {
         self.thread.set_shortcut(armed);
     }
+    #[cfg(target_os = "macos")]
+    fn refusal(&self) -> Option<String> {
+        (!aether_typing::mac_host::has_permission()).then(|| NEEDS_PERMISSION.to_string())
+    }
+    #[cfg(target_os = "macos")]
+    fn ask_permission(&self) {
+        if !aether_typing::mac_host::has_permission() {
+            aether_typing::mac_host::ask_permission();
+        }
+    }
 }
 
 #[cfg(test)]
@@ -107,6 +122,7 @@ mod tests {
         // The mode the thread reports is the bridge's own choice coming back: not an event.
         assert!(event_from(Update::Mode(Mode::TabOnly)).is_none());
         assert!(matches!(event_from(Update::Toggle), Some(TypingEvent::Toggle)));
+        assert!(matches!(event_from(Update::HookLost), Some(TypingEvent::HookLost)));
         let mut plan = LightPlan::default();
         plan.0.insert(Led::Space, [1, 2, 3]);
         match event_from(Update::Lights(plan)) {

@@ -3,12 +3,12 @@
 //!
 //! Nothing here installs a hook or an event hook, asks UI Automation, injects a key or opens a device: the computer
 //! says where the focus is through `Computer::focus`, and the board the focus watcher fills is driven by hand.
-#![cfg(windows)]
+#![cfg(any(windows, target_os = "macos"))]
 
 mod common;
 
 use aether_typing::focus::{judge, FocusBoard, Judged, Place, Seen, DOCUMENT, EDIT, RECHECK_MS};
-use aether_typing::win_host::Update;
+use aether_typing::host::Update;
 use aether_typing::{FieldId, FieldKind, Focus, STATS_KEY, TOGGLE_KEY};
 use common::*;
 
@@ -377,7 +377,7 @@ fn a_browser_that_has_not_shown_its_fields_is_not_ready() {
 /// suggestion's removal and the Enter), then the focus moves, and (`then_key`) the user presses x in the new field.
 /// The removal was made for the old field: it must not reach the new one. The user's own keys still arrive, in order.
 fn focus_moves_during_a_send(then_key: bool) {
-    use aether_typing::win_host::{flush, hook_key, Core};
+    use aether_typing::host::{flush, hook_key, Core};
     use aether_typing::{KeyEvent, Origin, Typist};
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;

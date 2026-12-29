@@ -36720,6 +36720,35 @@
     if (!r) return "rgba(255,255,255,0.3)";
     return `rgba(${r.r},${r.g},${r.b},${alpha})`;
   }
+  /* The accent draws readings and labels on a near-black page, so a very dark
+     pick (black) would hide them. Below 3:1 contrast with the page it is mixed
+     with white until it reaches that; every other colour is used as picked, and
+     the saved palette always keeps the user's own choice. */
+  const MIN_ACCENT_LUMINANCE = 0.12;
+  function luminance({
+    r,
+    g,
+    b
+  }) {
+    const lin = v => {
+      v /= 255;
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  }
+  function readable(hex) {
+    const c = hexToRgb(hex);
+    if (!c) return hex;
+    for (let t = 0; t <= 1; t += 0.02) {
+      const m = {
+        r: c.r + (255 - c.r) * t,
+        g: c.g + (255 - c.g) * t,
+        b: c.b + (255 - c.b) * t
+      };
+      if (luminance(m) >= MIN_ACCENT_LUMINANCE) return t === 0 ? hex : "#" + [m.r, m.g, m.b].map(v => Math.round(v).toString(16).padStart(2, "0")).join("");
+    }
+    return hex;
+  }
   const DEFAULT_THEME = {
     palette: ["#6fe8c0"],
     // 1-4 colors
@@ -36730,7 +36759,7 @@
   };
   function applyTheme(theme) {
     const root = document.documentElement;
-    const colors = theme.palette && theme.palette.length ? theme.palette : ["#6fe8c0"];
+    const colors = (theme.palette && theme.palette.length ? theme.palette : ["#6fe8c0"]).map(readable);
     const c1 = colors[0];
     root.style.setProperty("--accent", c1);
     root.style.setProperty("--accent-2", colors[1] || c1);
@@ -42955,7 +42984,7 @@
                           set_start_minimized): the sign-in (autostart) launch
                           begins hidden in the tray with the lighting running;
                           opening Aether yourself always shows the window.
-     The widget hides itself on platforms where neither is supported. */
+     Without sign-in start it is only a line of text (macOS: what closing the window does). */
   const Toggle = ({
     on,
     onClick,
@@ -43057,7 +43086,14 @@
       ...s,
       startMinimized: !s.startMinimized
     })));
-    if (!autostart.supported && !tray.supported) {
+
+    // No start at sign-in here (macOS): "Start minimized" only affects that launch, so neither switch is offered.
+    if (!autostart.supported && tray.supported) {
+      return /*#__PURE__*/React.createElement("div", {
+        className: "font-mono text-[10.5px] text-[var(--text-faint)] leading-relaxed"
+      }, "Closing the window keeps Aether running, with your lighting on. Use its menu bar icon to open the window, change the effect or speed, or quit. Starting Aether at sign-in is available on Windows.");
+    }
+    if (!autostart.supported) {
       return /*#__PURE__*/React.createElement("div", {
         className: "font-mono text-[10.5px] text-[var(--text-faint)] leading-relaxed"
       }, "Launch options (start with the OS, start minimized to the tray) are available on Windows.");
@@ -44287,7 +44323,7 @@
   /* The one line under the title: what it is while off, how to turn it off while on, or what is wrong. */
   function statusLine(st, noBridge, problem, toggle) {
     if (noBridge || st && st.supported === false) return {
-      text: "Needs the Windows build of Aether.",
+      text: "Not available in this build of Aether.",
       tone: "dim"
     };
     if (!st) return {

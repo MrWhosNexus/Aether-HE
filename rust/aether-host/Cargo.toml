@@ -1,6 +1,6 @@
 [package]
 name = "aether-host"
-description = "OS side of the bridge: WASAPI music capture, system sensors (CPU/RAM/GPU), virtual gamepad (ViGEmBus). Ports of music.py's capture thread, overlays.py's samplers and gamepad.py's Windows path."
+description = "OS side of the bridge: music capture (WASAPI, Core Audio tap), system sensors (CPU/RAM/GPU), virtual gamepad (ViGEmBus). Ports of music.py's capture thread, overlays.py's samplers and gamepad.py's Windows path."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -14,6 +14,10 @@ sha2 = "0.10.9"
 
 [build-dependencies]
 sha2 = "0.10.9"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSDictionary", "NSEnumerator", "NSObject", "NSString", "NSUUID", "NSValue"] }
 
 [target.'cfg(windows)'.dependencies]
 wasapi = "0.19"

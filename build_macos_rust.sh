@@ -49,6 +49,7 @@ cat > "$C/Info.plist" <<PLIST
   <key>LSMinimumSystemVersion</key><string>11.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
   <key>NSHighResolutionCapable</key><true/>
+  <key>NSAudioCaptureUsageDescription</key><string>AETHER HE listens to the sound your Mac plays so the keyboard lights can follow the music. The sound is not recorded, and the microphone is not used.</string>
 </dict>
 </plist>
 PLIST

@@ -46,7 +46,7 @@ pub(crate) const METHODS: &[&str] = &["typing_status", "typing_set"];
 /// How often the pump looks whether a game that paused the assist is gone.
 const GAME_RECHECK: Duration = Duration::from_secs(2);
 
-/// The suggestion choice, independent of the platform (`aether-typing` is Windows only). Whether writing mode is on is
+/// The suggestion choice, independent of the platform (`aether-typing` is for Windows and macOS). Whether writing mode is on is
 /// `enabled`, not a mode.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TypingMode {
@@ -75,7 +75,7 @@ impl TypingMode {
 }
 
 /// The typing assist's switches, independent of the platform (a mirror of `aether_typing::TypingOptions`; that crate is
-/// Windows only). The defaults are Aether's: key hints and the colour flash off, the Enter guard and its light on.
+/// for Windows and macOS). The defaults are Aether's: key hints and the colour flash off, the Enter guard and its light on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TypingOptions {
     /// The likeliest-letter lights and the cyan Tab light (the page's "Light up likely next keys").
@@ -99,7 +99,7 @@ impl Default for TypingOptions {
 pub trait TypingHost: Send + Sync {
     /// Put the hook in or take it out. Returns once done (a game never starts with it in).
     fn set_active(&self, on: bool);
-    /// Whether the hook is in: false after `set_active(true)` means Windows refused it.
+    /// Whether the hook is in: false after `set_active(true)` means the system refused it.
     fn is_active(&self) -> bool;
     /// Choose the suggestion mode (with the 600 ms flash when the user turned it on).
     fn set_mode(&self, mode: TypingMode);
@@ -108,6 +108,13 @@ pub trait TypingHost: Send + Sync {
     /// Arm or disarm the shortcut (F13): with the hook in the hook takes the key, with it out a hotkey does, and a
     /// press is [`TypingEvent::Toggle`]. Returns once in place, so a game never starts with the key registered.
     fn set_shortcut(&self, armed: bool);
+    /// Why the hook cannot go in, and what the user can do about it, if the host knows.
+    fn refusal(&self) -> Option<String> {
+        None
+    }
+    /// Have the system ask the user for the permission the hook needs, if it needs one (macOS). Called only when the
+    /// user has just turned writing mode on; `set_active` itself never asks. Must not wait for the answer.
+    fn ask_permission(&self) {}
 }
 
 /// The keys the typist colours, by design code.
@@ -124,6 +131,8 @@ pub enum TypingEvent {
     Set(Value),
     /// One press of the shortcut: writing mode flips (nothing happens while a game runs).
     Toggle,
+    /// The hook came out without being asked (macOS: the user withdrew the permission).
+    HookLost,
     /// The timer: a game that paused things may be over.
     Tick,
 }
@@ -535,7 +544,7 @@ impl Bridge {
 
     // ---- wiring (main) ----
 
-    /// The thread that owns the hook. Windows `main` builds the real one; nothing else ever does.
+    /// The thread that owns the hook. `main` builds the real one (Windows and macOS); nothing else ever does.
     pub fn set_typing_host(&self, host: Arc<dyn TypingHost>) {
         self.tin().host = Some(host);
     }
@@ -882,7 +891,7 @@ impl Bridge {
             Err(e) => return fail(e),
         };
         let Some(host) = self.tin().host.clone() else {
-            return fail("writing mode is available on Windows only");
+            return fail("writing mode is not available in this build of Aether");
         };
         let mut s = self.sess();
         let mut error = None;
@@ -1066,11 +1075,19 @@ impl Bridge {
             (g.host.as_ref().is_some_and(|h| h.is_active()), g.game)
         };
         if !hook_in && !game {
-            // Windows refused the hook: leave the feature off, as the user sees it.
+            // The system refused the hook: leave the feature off, as the user sees it.
             let reason = self.tin().error.clone().unwrap_or_else(|| "the keyboard hook could not be installed".into());
             typing.enabled = false;
             let _ = self.save_typing(&typing);
-            self.tin().enabled = false;
+            let host = {
+                let mut g = self.tin();
+                g.enabled = false;
+                g.host.clone()
+            };
+            // The user is here and has just asked for this: the one time the system's own question is welcome.
+            if let Some(host) = host {
+                host.ask_permission();
+            }
             self.typing_notify();
             return Err(fail(reason));
         }
@@ -1139,6 +1156,11 @@ impl Bridge {
             }
         }
         self.tin().plan.clear();
+    }
+
+    fn hook_refusal(host: &dyn TypingHost) -> String {
+        let system = if cfg!(target_os = "macos") { "macOS" } else { "Windows" };
+        host.refusal().unwrap_or_else(|| format!("{system} did not allow the keyboard hook"))
     }
 
     /// Tell the typing thread whether the shortcut is armed: supported, `fnKeys` on, a Fn record exists, no game and
@@ -1220,6 +1242,19 @@ impl Bridge {
                 let mut s = self.sess();
                 self.tin().plan = plan;
                 self.typing_lights_apply(&mut s);
+            }
+            TypingEvent::HookLost => {
+                // Writing mode goes off as if the user had switched it off, and says why. (Not if they were quicker,
+                // or a game has the hook out anyway.)
+                let mut s = self.sess();
+                let host = {
+                    let g = self.tin();
+                    g.host.clone().filter(|h| g.enabled && !g.game && !g.stopping && !h.is_active())
+                };
+                let Some(host) = host else { return };
+                let _ = self.typing_disable(&mut s);
+                self.tin().error = Some(Self::hook_refusal(&*host));
+                self.typing_arm();
             }
             TypingEvent::Tick => {
                 let paused = {
@@ -1361,7 +1396,7 @@ impl Bridge {
                 host.set_active(true);
             }
             if !host.is_active() {
-                self.tin().error = Some("Windows did not allow the keyboard hook".into());
+                self.tin().error = Some(Self::hook_refusal(&*host));
                 // The hotkey still works without the hook: a press must be able to switch writing mode off.
                 self.typing_arm();
                 self.typing_notify();
@@ -2111,6 +2146,9 @@ mod tests {
     struct FakeHost {
         active: AtomicBool,
         refuse: AtomicBool,
+        /// Why, if the host knows; and how often the user was asked for the permission.
+        refusal: Mutex<Option<String>>,
+        asked: AtomicUsize,
         modes: Mutex<Vec<TypingMode>>,
         /// The last options the bridge handed over, and how often it did.
         options: Mutex<Option<TypingOptions>>,
@@ -2153,6 +2191,12 @@ mod tests {
         }
         fn set_shortcut(&self, armed: bool) {
             self.shortcut_log.lock().unwrap().push(armed);
+        }
+        fn refusal(&self) -> Option<String> {
+            self.refusal.lock().unwrap().clone()
+        }
+        fn ask_permission(&self) {
+            self.asked.fetch_add(1, Ordering::SeqCst);
         }
     }
 
@@ -3112,6 +3156,48 @@ mod tests {
         assert_eq!(r["enabled"], false);
         assert_eq!(f.saved()["typing"]["enabled"], false);
         f.unchanged();
+    }
+
+    #[test]
+    fn a_missing_permission_is_asked_for_once_per_switch_on_and_never_at_start() {
+        let f = Fixture::new("typing-permission", true);
+        f.host.refuse.store(true, Ordering::SeqCst);
+        *f.host.refusal.lock().unwrap() = Some("Allow Aether HE".into());
+        for asked in 1..=2 {
+            let r = f.enable();
+            assert_eq!((&r["ok"], &r["enabled"], &r["error"]), (&json!(false), &json!(false), &json!("Allow Aether HE")));
+            assert_eq!(f.host.asked.load(Ordering::SeqCst), asked);
+        }
+        f.unchanged();
+        // Allowed, on, and then the app starts again without the permission: it says why, and asks nothing.
+        f.host.refuse.store(false, Ordering::SeqCst);
+        assert_eq!(f.enable()["ok"], true);
+        f.host.active.store(false, Ordering::SeqCst);
+        f.host.refuse.store(true, Ordering::SeqCst);
+        f.b.typing_start();
+        assert_eq!(f.host.asked.load(Ordering::SeqCst), 2);
+        assert_eq!(f.b.call("typing_status", &[])["error"], "Allow Aether HE");
+        assert_eq!(f.saved()["typing"]["enabled"], true);
+    }
+
+    #[test]
+    fn a_permission_withdrawn_switches_writing_mode_off_and_puts_the_board_back() {
+        let f = Fixture::new("typing-withdrawn", true);
+        assert_eq!(f.enable()["ok"], true);
+        // The thread has already taken the hook out.
+        f.host.active.store(false, Ordering::SeqCst);
+        f.host.refuse.store(true, Ordering::SeqCst);
+        *f.host.refusal.lock().unwrap() = Some("Allow Aether HE".into());
+        f.b.typing_event(TypingEvent::HookLost);
+        f.restored();
+        let r = f.b.call("typing_status", &[]);
+        assert_eq!((&r["enabled"], &r["error"]), (&json!(false), &json!("Allow Aether HE")));
+        assert_eq!(f.host.asked.load(Ordering::SeqCst), 0);
+        // Told late, after the user has it on again: nothing happens.
+        f.host.refuse.store(false, Ordering::SeqCst);
+        assert_eq!(f.enable()["ok"], true);
+        f.b.typing_event(TypingEvent::HookLost);
+        assert_eq!(f.b.call("typing_status", &[])["enabled"], true);
     }
 
     #[test]

@@ -26,3 +26,8 @@ windows-sys = { version = "0.59", features = [
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_WindowsAndMessaging",
 ] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Asks AppKit for an app's bundle id (terminals are left alone). The rest is C, declared in mac_sys.rs. The version is
+# the one wry already brings in.
+objc2 = "0.6"

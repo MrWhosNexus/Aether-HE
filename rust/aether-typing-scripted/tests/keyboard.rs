@@ -8,7 +8,7 @@
 //! Where a case says `desk.key("enter_modified")`, the Ctrl key is pressed, then Enter, as a person does; the
 //! Ctrl press is a key the keyboard calls `kb_key_other` for, which leaves the same state upstream's direct
 //! `kb_key_enter_modified` call does.
-#![cfg(windows)]
+#![cfg(any(windows, target_os = "macos"))]
 
 mod common;
 
@@ -18,7 +18,8 @@ use common::{Desk, Named::*, Via, ENTER, KEY_MS, LEFT_CTRL};
 const PASS: Verdict = Verdict::Pass;
 const SWALLOW: Verdict = Verdict::Swallow;
 
-/// One test per case, twice: `<case>::through_typist` and `<case>::through_core`.
+/// One test per case, twice: `<case>::through_typist` and `<case>::through_core`; on a Mac also `through_tap`, with
+/// what its event tap does around the core (`mac_send`).
 macro_rules! cases {
     ($(fn $name:ident($d:ident) $body:block)*) => {$(
         mod $name {
@@ -28,6 +29,9 @@ macro_rules! cases {
             fn through_typist() { run(&mut Desk::new(Via::Typist)) }
             #[test]
             fn through_core() { run(&mut Desk::new(Via::Core)) }
+            #[cfg(target_os = "macos")]
+            #[test]
+            fn through_tap() { run(&mut Desk::new(Via::Tap)) }
         }
     )*};
 }
@@ -42,6 +46,9 @@ macro_rules! hostile_cases {
             fn through_typist() { run(&mut Desk::hostile(Via::Typist)) }
             #[test]
             fn through_core() { run(&mut Desk::hostile(Via::Core)) }
+            #[cfg(target_os = "macos")]
+            #[test]
+            fn through_tap() { run(&mut Desk::hostile(Via::Tap)) }
         }
     )*};
 }

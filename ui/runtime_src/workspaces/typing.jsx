@@ -30,7 +30,7 @@ const DEMO_HOLD_MS = [0, 1500, 2000];   // how long the pause and the kept word 
 
 /* The one line under the title: what it is while off, how to turn it off while on, or what is wrong. */
 function statusLine(st, noBridge, problem, toggle) {
-  if (noBridge || (st && st.supported === false)) return { text: "Needs the Windows build of Aether.", tone: "dim" };
+  if (noBridge || (st && st.supported === false)) return { text: "Not available in this build of Aether.", tone: "dim" };
   if (!st) return { text: "Checking…", tone: "dim" };
   if (st.enabled && st.gamePaused) return { text: "Paused while you play", tone: "warn" };
   if (problem) return { text: problem, tone: "bad" };

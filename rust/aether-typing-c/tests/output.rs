@@ -1,12 +1,12 @@
 //! What the typist types (`drain`, `ms_qmk_work`) and how the typing thread sends it. No Win32 input call: the
 //! computer and `SendInput` are fakes.
-#![cfg(windows)]
+#![cfg(any(windows, target_os = "macos"))]
 
 use std::cell::{Cell, RefCell};
 
 use aether_typing::{
-    send_string, win_hook, win_host::flush, win_host::hook_key, win_host::Core, win_host::Update,
-    win_send, Batch, Computer, KeyEvent, KeyId, Mode, Mods, Origin, Typist,
+    host::{flush, hook_key, Core, Update},
+    send_string, Batch, Computer, KeyEvent, KeyId, Mode, Mods, Origin, Typist,
 };
 
 const ESC: KeyId = KeyId::new(0x01, false);
@@ -247,8 +247,10 @@ fn without_an_engine_nothing_is_typed() {
     assert_eq!(typist.drain(&Pc::default()), []);
 }
 
+#[cfg(windows)]
 #[test]
 fn events_are_tagged_ours_and_sent_by_scan_code() {
+    use aether_typing::{win_hook, win_send};
     let fields = |event: KeyEvent| {
         // SAFETY: input_of makes keyboard inputs.
         let key = unsafe { win_send::input_of(&event).Anonymous.ki };

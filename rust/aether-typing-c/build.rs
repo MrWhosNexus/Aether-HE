@@ -1,4 +1,4 @@
-//! Compile the vendored core (third_party/makes_sense), unmodified, into a static library. Windows only.
+//! Compile the vendored core (third_party/makes_sense), unmodified, into a static library. Windows and macOS.
 //! keyboard.c and model.c are compiled through shim/*_scrub.c, which include them and add the erasing of forgotten
 //! text. The packed files are checked against packed/assets.sha256 first: a mismatch fails the build.
 
@@ -32,7 +32,7 @@ fn verify_packed(packed: &Path) {
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=verify.rs");
-    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
+    if !matches!(std::env::var("CARGO_CFG_TARGET_OS").as_deref(), Ok("windows" | "macos")) {
         return;
     }
     let here = PathBuf::from(

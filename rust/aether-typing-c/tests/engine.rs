@@ -1,5 +1,5 @@
 //! The vendored core with the real model, word list and guard, through `Engine`.
-#![cfg(windows)]
+#![cfg(any(windows, target_os = "macos"))]
 
 use std::{sync::mpsc, thread, time::Duration};
 
