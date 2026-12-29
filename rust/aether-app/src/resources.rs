@@ -34,7 +34,8 @@ pub fn developer_exe(exe: &Path, debug_build: bool) -> bool {
 }
 
 /// The folder that holds `ui/index_runtime.html` and `data/board_registry.json`:
-/// next to the exe. A developer's copy ([`developer_exe`]) may name it with
+/// next to the exe, or `Contents/Resources` of the macOS app the exe is in (files next to
+/// it, in `Contents/MacOS`, would break the signature). A developer's copy ([`developer_exe`]) may name it with
 /// `AETHER_RESOURCE_DIR`, or find it up from the exe (a build in
 /// `rust/target/<profile>/` finds the repo root).
 pub fn resource_dir() -> Option<PathBuf> {
@@ -48,8 +49,18 @@ fn find_resource_dir(exe: &Path, developer: bool, named: Option<PathBuf>) -> Opt
     if let Some(d) = named.filter(|_| developer) {
         return ok(&d).then_some(d);
     }
+    if let Some(d) = bundle_resources(exe) {
+        return ok(&d).then_some(d);
+    }
     let levels = if developer { 6 } else { 1 };
     exe.ancestors().skip(1).take(levels).find(|d| ok(d)).map(Path::to_path_buf)
+}
+
+/// `<x>.app/Contents/Resources` when `exe` is `<x>.app/Contents/MacOS/<exe>`.
+fn bundle_resources(exe: &Path) -> Option<PathBuf> {
+    let macos = exe.parent().filter(|d| d.ends_with("Contents/MacOS"))?;
+    let contents = macos.parent()?;
+    contents.parent()?.extension().is_some_and(|e| e == "app").then(|| contents.join("Resources"))
 }
 
 #[cfg(test)]
@@ -78,6 +89,22 @@ mod tests {
         assert!(!developer_exe(&root.join("target").join("AetherHE").join("aether-he.exe"), false));
         // The exe's own name does not count, only the folders above it.
         assert!(!developer_exe(&root.join("rust").join("target"), false));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_mac_app_uses_its_own_resources_folder_only() {
+        let root = std::env::temp_dir().join(format!("aether-app-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let contents = root.join("AetherHE.app").join("Contents");
+        let exe = contents.join("MacOS").join("AetherHE");
+        bundle(&root); // planted beside the app
+        bundle(&contents.join("MacOS"));
+        assert_eq!(find_resource_dir(&exe, false, None), None);
+        bundle(&contents.join("Resources"));
+        assert_eq!(find_resource_dir(&exe, false, None), Some(contents.join("Resources")));
+        // Only the bundle layout counts.
+        assert_eq!(bundle_resources(&root.join("Contents").join("MacOS").join("AetherHE")), None);
         let _ = std::fs::remove_dir_all(&root);
     }
 
