@@ -849,7 +849,7 @@ impl Bridge {
 }
 
 /// `device_state.make_os_key_probe`: the OS up/down state of a key's default
-/// usage (Windows); `None` elsewhere.
+/// usage (Windows, macOS); `None` elsewhere.
 fn os_key_probe(km: &KeyMap) -> Option<aether_device::live::KeyDownProbe> {
     #[cfg(windows)]
     {
@@ -865,7 +865,26 @@ fn os_key_probe(km: &KeyMap) -> Option<aether_device::live::KeyDownProbe> {
             Some(unsafe { GetAsyncKeyState(vk) } as u16 & 0x8000 != 0)
         }))
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        #[link(name = "ApplicationServices", kind = "framework")]
+        extern "C" {
+            fn CGEventSourceKeyState(state: i32, key: u16) -> bool;
+        }
+        /// The keys as the hardware has them, before any program (writing mode included) changes what they do.
+        const HID_SYSTEM_STATE: i32 = 1;
+        let code_of: BTreeMap<usize, u16> = km
+            .keys
+            .iter()
+            .filter_map(|k| aether_device::live::hid_to_mac(k.hid).map(|code| (k.index, code)))
+            .collect();
+        Some(Box::new(move |idx| {
+            let code = *code_of.get(&idx)?;
+            // SAFETY: plain values; it only reads the current key state.
+            Some(unsafe { CGEventSourceKeyState(HID_SYSTEM_STATE, code) })
+        }))
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     {
         let _ = km;
         None

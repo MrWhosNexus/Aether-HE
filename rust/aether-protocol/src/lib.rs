@@ -564,6 +564,13 @@ pub fn parse_trigger_config(body: &[u8]) -> Option<TriggerConfig> {
     })
 }
 
+/// Whether a raw input report (report id first) is a live travel frame: `r[7]`/`r[8]` row and column, `r[9]`/`r[10]`
+/// depth. Told by the sub-command alone, as the vendor's page does (`body[5] == 1`). Not by the length byte `r[5]`: the
+/// board says 5 in the frames of a fast move and 3 in those of a slow one and in the final 0.00 of a release.
+pub fn is_travel_frame(r: &[u8]) -> bool {
+    r.len() >= 11 && r[1] == 33 && r[6] == 1
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TravelSample {
     pub row: u8,

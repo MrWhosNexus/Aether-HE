@@ -12,7 +12,8 @@ use std::sync::mpsc::Sender;
 /// Why the hook is out on a Mac that has not allowed it.
 #[cfg(target_os = "macos")]
 const NEEDS_PERMISSION: &str = "Allow Aether HE in System Settings > Privacy & Security > Accessibility, then turn \
-                                writing mode on again.";
+                                writing mode on again. Already on there? It is for an older version: remove Aether HE \
+                                with the minus button, then add it again.";
 
 pub struct RealTypingHost {
     thread: TypingThread,

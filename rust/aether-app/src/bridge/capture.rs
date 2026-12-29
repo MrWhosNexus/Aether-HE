@@ -234,7 +234,7 @@ impl Bridge {
                     let mut any = false;
                     for r in &got {
                         // A travel frame is one key (row/col); others are keyed by the frame.
-                        let kid = if r.len() >= 11 && r[1] == 33 && r[5] == 5 { vec![r[7], r[8]] } else { r.clone() };
+                        let kid = if aether_protocol::is_travel_frame(r) { vec![r[7], r[8]] } else { r.clone() };
                         let n = per_key.entry(kid).or_insert(0);
                         if *n >= CAP_MAX_PER_KEY {
                             continue;
