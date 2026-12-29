@@ -11,6 +11,8 @@
 mod backups;
 mod boards;
 mod bridge;
+#[cfg(target_os = "macos")]
+mod macipc;
 mod resources;
 mod single;
 mod store;
@@ -182,7 +184,6 @@ fn run() -> Result<(), String> {
     let ipc_bridge = bridge.clone();
     let (nav_page, ipc_page) = (page.clone(), page.clone());
     let builder = WebViewBuilder::new_with_web_context(&mut ctx)
-        .with_url(url)
         .with_background_color((7, 8, 13, 255))
         .with_devtools(std::env::var("AETHER_DEBUG").as_deref() == Ok("1"))
         .with_initialization_script(csp_script())
@@ -200,10 +201,13 @@ fn run() -> Result<(), String> {
         ;
     // The page's bridge calls (`window.ipc.postMessage` from the shim). wry's own
     // WebView2 handler panics on a `file://` source (http::Uri rejects the empty
-    // authority) and the panic aborts the process, so on Windows we register our own
-    // handler after the build (see winipc.rs); elsewhere wry's works.
+    // authority) and the panic aborts the process; its macOS handler drops the message
+    // instead. So both register our own after the build (winipc.rs, macipc.rs).
     let ipc = main_ipc(ipc_page, ipc_bridge, ipc_proxy);
-    #[cfg(not(windows))]
+    // On macOS the page is loaded only once our handler is attached.
+    #[cfg(not(target_os = "macos"))]
+    let builder = builder.with_url(url);
+    #[cfg(not(any(windows, target_os = "macos")))]
     let builder = builder.with_ipc_handler(move |req| ipc(&req.uri().to_string(), req.body()));
     #[cfg(windows)]
     let builder = {
@@ -218,6 +222,11 @@ fn run() -> Result<(), String> {
     let webview = builder.build(&window).map_err(|e| format!("webview: {e}"))?;
     #[cfg(windows)]
     winipc::attach(&webview, ipc)?;
+    #[cfg(target_os = "macos")]
+    {
+        macipc::attach(&webview, ipc)?;
+        webview.load_url(&url).map_err(|e| format!("page: {e}"))?;
+    }
     // The macOS healthy marker is written when the page reports its UI mounted
     // (bridge `report_ui_ready`), not here: the page has not loaded yet.
 
@@ -443,7 +452,6 @@ fn build_panel(target: &tao::event_loop::EventLoopWindowTarget<UserEvent>, ctx: 
     let page = file_uri(html);
     let (nav_page, ipc_page) = (page.clone(), page.clone());
     let v = WebViewBuilder::new_with_web_context(ctx)
-        .with_url(page)
         .with_background_color((7, 8, 13, 255))
         .with_initialization_script(csp_script())
         .with_initialization_script(bridge::shim_for(tray::PANEL_METHODS))
@@ -457,11 +465,18 @@ fn build_panel(target: &tao::event_loop::EventLoopWindowTarget<UserEvent>, ctx: 
         use wry::WebViewBuilderExtWindows;
         v.with_browser_accelerator_keys(false)
     };
-    #[cfg(not(windows))]
+    #[cfg(not(target_os = "macos"))]
+    let v = v.with_url(page);
+    #[cfg(not(any(windows, target_os = "macos")))]
     let v = v.with_ipc_handler(move |req| ipc(&req.uri().to_string(), req.body()));
     let v = v.build(&w).map_err(|e| format!("panel webview: {e}"))?;
     #[cfg(windows)]
     winipc::attach(&v, ipc)?;
+    #[cfg(target_os = "macos")]
+    {
+        macipc::attach(&v, ipc)?;
+        v.load_url(&page).map_err(|e| format!("panel page: {e}"))?;
+    }
     Ok((w, v))
 }
 
