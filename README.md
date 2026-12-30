@@ -9,9 +9,14 @@ ship with them. It runs entirely on your computer, it is free and open source
 (GPL-3.0), and it grows one keyboard at a time with help from the people who own
 them.
 
-> ### → [**Download the latest release**](https://github.com/MrWhosNexus/Aether-HE/releases/latest)
-> Windows: `AetherHE-Setup.exe` · macOS (Apple Silicon): `AetherHE-macos-arm64.dmg` ·
-> Linux: `AetherHE.flatpak`.
+> ### → [**Download the latest release for Windows**](https://github.com/MrWhosNexus/Aether-HE/releases/latest)
+> Windows: `AetherHE-Setup.exe`.
+>
+> **Mac or Linux?** Download [version 0.6.5](https://github.com/MrWhosNexus/Aether-HE/releases/tag/v0.6.5) instead:
+> [macOS (Apple Silicon)](https://github.com/MrWhosNexus/Aether-HE/releases/download/v0.6.5/AetherHE-macos-arm64.dmg) ·
+> [Linux (Flatpak)](https://github.com/MrWhosNexus/Aether-HE/releases/download/v0.6.5/AetherHE.flatpak).
+> Newer versions are Windows only for now.
+>
 > Aether updates itself on launch (if you allow it) and checks every download's
 > SHA-256 before running it.
 
@@ -130,7 +135,7 @@ secret `MINIMAX_API_KEY`.
    the ViGEmBus driver for the virtual gamepad.
 2. Launch Aether and connect your keyboard from the top-right button.
 
-Portable: `AetherHE-windows.zip`, extract anywhere and run `AetherHE.exe`.
+Portable (version 0.6.5 only): [`AetherHE-windows.zip`](https://github.com/MrWhosNexus/Aether-HE/releases/download/v0.6.5/AetherHE-windows.zip), extract anywhere and run `AetherHE.exe`.
 
 <details>
 <summary>Build from source</summary>
@@ -148,11 +153,11 @@ Produces `dist\AetherHE-Setup.exe`, `dist\AetherHE\AetherHE.exe` and
 
 ## Install: Linux
 
-**Flatpak (recommended):**
+**Flatpak (recommended):** download [`AetherHE.flatpak`](https://github.com/MrWhosNexus/Aether-HE/releases/download/v0.6.5/AetherHE.flatpak) (version 0.6.5), then:
 
 ```sh
 flatpak install --user flathub org.gnome.Platform//49      # if not present
-flatpak install --user AetherHE.flatpak                    # from Releases
+flatpak install --user AetherHE.flatpak                    # the file you downloaded
 flatpak run io.github.mrwhosnexus.AetherHE
 ```
 
@@ -187,7 +192,7 @@ Build the Flatpak: `flatpak run org.flatpak.Builder --force-clean --user --insta
 
 Apple Silicon (arm64). The build is ad-hoc signed and **not notarized**.
 
-1. Download `AetherHE-macos-arm64.dmg` from the latest release, open it and drag
+1. Download [`AetherHE-macos-arm64.dmg`](https://github.com/MrWhosNexus/Aether-HE/releases/download/v0.6.5/AetherHE-macos-arm64.dmg) (version 0.6.5), open it and drag
    **AetherHE** to **Applications**.
 2. First launch: right-click the app and choose **Open** (a double-click is
    refused for an unnotarized app).
