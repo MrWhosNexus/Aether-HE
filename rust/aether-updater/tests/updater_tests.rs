@@ -394,6 +394,9 @@ fn version_parse_and_compare_including_prerelease() {
     assert!(!is_newer("0.7.0-rc.1", "0.7.0"));
     assert!(is_newer("0.7.0-rc.1", "0.6.5"));
     assert!(is_newer("0.7.0", "0.6.90"));
+    // A PC on the 0.7.0 pre-release is offered 0.7.1, and never the same 0.7.0 again.
+    assert!(is_newer("v0.7.1", "0.7.0"));
+    assert!(!is_newer("v0.7.0", "0.7.0"));
     assert!(!is_newer("0.6.5", "0.6.5"));
     assert!(!is_newer("0.6.4", "0.6.5"));
 }
