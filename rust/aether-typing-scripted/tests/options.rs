@@ -2,14 +2,14 @@
 //! rest of the suite (`keyboard.rs`, `glue.rs`) runs unchanged on them; here each switch is turned off alone and
 //! must remove exactly what it names. Nothing is hooked or injected: fake key events into a text field, as in
 //! `common`.
-#![cfg(windows)]
+#![cfg(any(windows, target_os = "macos"))]
 
 mod common;
 
 use std::sync::mpsc;
 use std::time::Duration;
 
-use aether_typing::win_host::{TypingThread, Update};
+use aether_typing::{host::Update, TypingThread};
 use aether_typing::{Engine, Led, LightPlan, Mode, Typist, TypingOptions, Verdict};
 use common::*;
 

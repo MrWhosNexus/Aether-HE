@@ -318,7 +318,8 @@ impl OverlayLayer {
         self.st.lock().unwrap().typing = keys;
     }
 
-    /// How much of the calm white shows, 0 to 1: the user's brightness. 0 keeps their switched-off lighting dark.
+    /// How much of the calm white shows, 0 to 1: the user's brightness. 0 is a dark board: their lighting is
+    /// switched off, or only the likely letters are to be seen.
     pub fn set_calm_level(&self, level: f64) {
         self.st.lock().unwrap().calm_level = if level.is_nan() { 0.0 } else { level.clamp(0.0, 1.0) };
     }

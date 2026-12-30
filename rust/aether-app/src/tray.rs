@@ -5,6 +5,9 @@
 //!
 //! The icon is written on Win32 directly (`Shell_NotifyIconW`): the cached
 //! `tray-icon` crate is yanked and `muda` does not resolve offline.
+//!
+//! macOS has a menu bar item instead (mactray.rs); its menu is modelled here
+//! ([`mac_menu`]) and has submenus in place of the mini panel.
 
 use crate::bridge::{TypingMode, TypingNotice, TypingTray};
 use serde_json::{json, Map, Value};
@@ -20,16 +23,24 @@ pub const PREF_KEY: &str = "startMinimized";
 pub const PANEL_METHODS: &[&str] = &["get_state", "set_effect", "set_speed", "open_main", "hide_panel", "exit_app"];
 
 /// Menu / icon commands the tray thread hands to the event loop.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TrayCmd {
     Open,
     Hide,
+    /// The mini panel (Windows only).
+    #[cfg_attr(not(windows), allow(dead_code))]
     Panel,
     Exit,
     /// Writing mode's switch.
     TypingToggle,
     /// One of the two suggestion choices.
     TypingMode(TypingMode),
+    /// A lighting effect picked in the macOS menu (by id).
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    SetEffect(String),
+    /// A speed step picked in the macOS menu (0-100).
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    SetSpeed(u8),
 }
 
 /// Menu command ids of the typing items (the tray's own are 1-4). 11 was the old "Off" item and is not used.
@@ -78,6 +89,91 @@ pub fn typing_patch(cmd: TrayCmd, now: &TypingTray) -> Option<Value> {
         TrayCmd::TypingMode(mode) => Some(json!({"mode": mode.id()})),
         _ => None,
     }
+}
+
+/// The `__aetherTraySet` patch of a lighting command: the same path the mini panel's `set_effect` / `set_speed` take.
+pub fn menu_patch(cmd: &TrayCmd) -> Option<Value> {
+    let (method, arg) = match cmd {
+        TrayCmd::SetEffect(id) => ("set_effect", json!(id)),
+        TrayCmd::SetSpeed(v) => ("set_speed", json!(v)),
+        _ => return None,
+    };
+    match panel_call(method, &[arg], &Map::new()).1 {
+        PanelAction::Push(patch) => Some(patch),
+        _ => None,
+    }
+}
+
+/// One line of the macOS menu bar menu. A line without a command does nothing when picked.
+#[cfg(any(target_os = "macos", test))]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MacLine {
+    Item { label: String, checked: bool, enabled: bool, cmd: Option<TrayCmd> },
+    Submenu { label: String, enabled: bool, items: Vec<MacLine> },
+    Separator,
+}
+
+#[cfg(any(target_os = "macos", test))]
+const SPEED_STEPS: [u8; 5] = [0, 25, 50, 75, 100];
+
+/// The menu bar menu, from what the page last synced (`state`), whether the window shows and [`typing_menu`].
+#[cfg(any(target_os = "macos", test))]
+pub fn mac_menu(state: &Map<String, Value>, visible: bool, typing: &[MenuEntry]) -> Vec<MacLine> {
+    let item = |label: &str, checked: bool, enabled: bool, cmd: Option<TrayCmd>| {
+        MacLine::Item { label: label.to_string(), checked, enabled, cmd }
+    };
+    let connected = state.get("connected").and_then(Value::as_bool).unwrap_or(false);
+    let board = state.get("board").and_then(Value::as_str).filter(|b| !b.is_empty()).unwrap_or("Keyboard");
+    let status = format!("{board} — {}", if connected { "Connected" } else { "Not connected" });
+
+    let pattern = state.get("pattern").and_then(Value::as_str);
+    let effects: Vec<MacLine> = state
+        .get("effects")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|e| {
+            let id = e.get("id")?.as_str()?;
+            let label = e.get("label").and_then(Value::as_str).unwrap_or(id);
+            Some(item(label, pattern == Some(id), true, Some(TrayCmd::SetEffect(id.to_string()))))
+        })
+        .collect();
+    let speed = state.get("speed").and_then(Value::as_f64).unwrap_or(60.0);
+    let off = |v: &u8| (speed - f64::from(*v)).abs();
+    let nearest = SPEED_STEPS.into_iter().min_by(|a, b| off(a).total_cmp(&off(b)));
+    let speeds: Vec<MacLine> = SPEED_STEPS
+        .into_iter()
+        .map(|v| item(&format!("{v} %"), nearest == Some(v), true, Some(TrayCmd::SetSpeed(v))))
+        .collect();
+
+    // Why the two submenus cannot be used; without the effect list the page is not listening yet.
+    let why = if effects.is_empty() {
+        Some("waiting for the app")
+    } else if !connected {
+        Some("keyboard not connected")
+    } else {
+        None
+    };
+    let submenu = |name: &str, items: Vec<MacLine>| {
+        let label = why.map_or_else(|| name.to_string(), |why| format!("{name} ({why})"));
+        MacLine::Submenu { label, enabled: why.is_none(), items }
+    };
+
+    let mut out = vec![
+        item(&status, false, false, None),
+        item(&format!("Open {APP_NAME}"), false, true, Some(TrayCmd::Open)),
+        item("Hide window", false, visible, Some(TrayCmd::Hide)),
+        MacLine::Separator,
+        submenu("Lighting", effects),
+        submenu("Speed", speeds),
+    ];
+    if !typing.is_empty() {
+        out.push(MacLine::Separator);
+        out.extend(typing.iter().map(|e| item(&e.label, e.checked, e.enabled, typing_cmd(e.id))));
+    }
+    out.push(MacLine::Separator);
+    out.push(item(&format!("Quit {APP_NAME}"), false, true, Some(TrayCmd::Exit)));
+    out
 }
 
 pub fn wants_minimized(argv: &[String]) -> bool {
@@ -614,6 +710,87 @@ mod tests {
     }
 
     const ID_EXIT_FOR_TEST: usize = 4;
+
+    fn synced(connected: bool, speed: u64) -> Map<String, Value> {
+        let mut st = Map::new();
+        merge_tray_state(&mut st, &json!({
+            "pattern": "wave", "speed": speed, "connected": connected, "board": "Aula Win60 HE",
+            "effects": [{"id": "static", "label": "Static"}, {"id": "wave", "label": "Wave"}],
+        }));
+        st
+    }
+
+    fn submenu<'a>(menu: &'a [MacLine], start: &str) -> (&'a str, bool, &'a [MacLine]) {
+        menu.iter()
+            .find_map(|l| match l {
+                MacLine::Submenu { label, enabled, items } if label.starts_with(start) => {
+                    Some((label.as_str(), *enabled, items.as_slice()))
+                }
+                _ => None,
+            })
+            .unwrap()
+    }
+
+    fn checked(items: &[MacLine]) -> Vec<&str> {
+        items.iter()
+            .filter_map(|l| match l {
+                MacLine::Item { label, checked: true, .. } => Some(label.as_str()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    fn line(menu: &[MacLine], wanted: &str) -> (bool, Option<TrayCmd>) {
+        menu.iter()
+            .find_map(|l| match l {
+                MacLine::Item { label, enabled, cmd, .. } if label == wanted => Some((*enabled, cmd.clone())),
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("no line {wanted}"))
+    }
+
+    #[test]
+    fn the_menu_bar_menu_shows_the_board_and_checks_the_effect_and_nearest_speed() {
+        let m = mac_menu(&synced(true, 60), true, &[]);
+        assert_eq!(line(&m, "Aula Win60 HE — Connected"), (false, None));
+        assert_eq!(line(&m, "Open Aether HE"), (true, Some(TrayCmd::Open)));
+        assert_eq!(line(&m, "Hide window"), (true, Some(TrayCmd::Hide)));
+        assert_eq!(line(&m, "Quit Aether HE"), (true, Some(TrayCmd::Exit)));
+        assert_eq!(m.last(), Some(&MacLine::Item {
+            label: "Quit Aether HE".into(), checked: false, enabled: true, cmd: Some(TrayCmd::Exit),
+        }));
+        let (label, enabled, effects) = submenu(&m, "Lighting");
+        assert_eq!((label, enabled, effects.len(), checked(effects)), ("Lighting", true, 2, vec!["Wave"]));
+        assert_eq!(checked(submenu(&m, "Speed").2), ["50 %"]);
+        assert_eq!(checked(submenu(&mac_menu(&synced(true, 88), true, &[]), "Speed").2), ["100 %"]);
+        assert!(!line(&mac_menu(&synced(true, 60), false, &[]), "Hide window").0);
+    }
+
+    #[test]
+    fn the_lighting_submenus_say_why_they_are_disabled() {
+        let m = mac_menu(&Map::new(), true, &[]);
+        assert_eq!(line(&m, "Keyboard — Not connected"), (false, None));
+        assert_eq!(submenu(&m, "Lighting").0, "Lighting (waiting for the app)");
+        assert!(!submenu(&m, "Lighting").1 && !submenu(&m, "Speed").1);
+        let off = mac_menu(&synced(false, 60), true, &[]);
+        assert_eq!(submenu(&off, "Speed").0, "Speed (keyboard not connected)");
+        assert!(!submenu(&off, "Lighting").1);
+    }
+
+    #[test]
+    fn the_menu_bar_menu_carries_the_writing_mode_lines_and_their_commands() {
+        let entries = typing_menu(&typing(true, true, TypingMode::TabOnly, false));
+        let m = mac_menu(&Map::new(), true, &entries);
+        assert_eq!(line(&m, "Writing mode"), (true, Some(TrayCmd::TypingToggle)));
+        assert_eq!(line(&m, &entries[2].label), (true, Some(TrayCmd::TypingMode(TypingMode::TabOnly))));
+    }
+
+    #[test]
+    fn menu_lighting_commands_become_the_panel_s_patches() {
+        assert_eq!(menu_patch(&TrayCmd::SetEffect("wave".into())), Some(json!({"pattern": "wave"})));
+        assert_eq!(menu_patch(&TrayCmd::SetSpeed(75)), Some(json!({"speed": 75})));
+        assert_eq!(menu_patch(&TrayCmd::Open), None);
+    }
 
     #[test]
     fn the_tooltip_says_writing_mode_is_on_and_keeps_it_when_the_game_name_is_long() {

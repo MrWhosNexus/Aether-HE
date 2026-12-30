@@ -3,13 +3,13 @@
 //!
 //! Nothing here installs a hook, registers a hotkey, injects a key or opens a device: the thread's decisions
 //! (`win_host::Core`, `HotkeyPlan`) are driven with made-up events.
-#![cfg(windows)]
+#![cfg(any(windows, target_os = "macos"))]
 
 mod common;
 
 use std::cell::Cell;
 
-use aether_typing::win_host::{HotkeyPlan, HotkeyStep, Update};
+use aether_typing::host::{HotkeyPlan, HotkeyStep, Update};
 use aether_typing::{Computer, Mods, TOGGLE_KEY};
 use common::*;
 

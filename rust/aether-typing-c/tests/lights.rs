@@ -1,5 +1,5 @@
 //! `ms_qmk_light` through `Typist::lights`, with the real model.
-#![cfg(windows)]
+#![cfg(any(windows, target_os = "macos"))]
 
 use std::collections::BTreeMap;
 

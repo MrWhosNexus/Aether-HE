@@ -28,10 +28,12 @@ hidapi = "=2.6.7"
 wry = "=0.53.1"
 tao = "0.34"
 
-[target.'cfg(windows)'.dependencies]
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
 # The typing assist: the hook thread and the makes-sense model (built in main only; tests use a fake host).
 aether-typing = { path = "../aether-typing" }
 aether-typing-c = { path = "../aether-typing-c" }
+
+[target.'cfg(windows)'.dependencies]
 # Our own WebMessageReceived handler (wry's panics on file:// pages); versions as in Cargo.lock.
 webview2-com = "=0.38.0"
 windows-core = "=0.61.2"
@@ -45,6 +47,39 @@ windows-sys = { version = "0.59", features = [
   "Win32_UI_Input_KeyboardAndMouse",
   "Win32_UI_Shell",
   "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Our own script message handler (wry's drops every message from a file:// page); versions as in Cargo.lock.
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = [
+  "std", "NSGeometry", "NSObject", "NSProcessInfo", "NSString", "NSURL", "NSURLRequest", "objc2-core-foundation",
+] }
+# The menu bar item, the application menu and the alert box (mactray.rs, single.rs).
+objc2-app-kit = { version = "0.3", default-features = false, features = [
+  "std",
+  "NSAlert",
+  "NSApplication",
+  "NSButton",
+  "NSCell",
+  "NSControl",
+  "NSEvent",
+  "NSImage",
+  "NSMenu",
+  "NSMenuItem",
+  "NSResponder",
+  "NSStatusBar",
+  "NSStatusBarButton",
+  "NSStatusItem",
+  "NSView",
+  "objc2-core-foundation",
+] }
+objc2-web-kit = { version = "0.3", default-features = false, features = [
+  "std",
+  "WKFrameInfo",
+  "WKScriptMessage",
+  "WKScriptMessageHandler",
+  "WKUserContentController",
 ] }
 
 [dev-dependencies]

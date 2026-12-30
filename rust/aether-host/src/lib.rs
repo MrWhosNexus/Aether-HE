@@ -3,6 +3,8 @@
 
 pub mod gamepad;
 pub mod music_capture;
+#[cfg(target_os = "macos")]
+mod music_mac;
 pub mod sensors;
 
 /// Python's `sys.platform` values the UI branches on.

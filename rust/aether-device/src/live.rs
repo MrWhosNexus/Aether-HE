@@ -8,7 +8,7 @@
 
 use crate::driver::{CalibFrame, Driver};
 use crate::keymap::KeyMap;
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
@@ -16,10 +16,19 @@ use std::time::{Duration, Instant};
 
 /// Below this a fresh report clears the key.
 pub const NOISE_MM: f64 = 0.05;
-/// A key whose last report moved UP is cleared after this much silence.
-pub const RELEASE_SILENCE_S: f64 = 0.15;
-/// A silent key the OS says is up is cleared after this long.
-pub const STALE_S: f64 = 1.0;
+// The board reports a key only while it moves: every few ms in a fast move, every 0.21 s in a slow one, and not at all
+// while it is held still. A release ends with a 0.00 frame, but now and then (keys released together) that frame never
+// comes and the last depth would stand for ever. So silence alone is no release; the computer's own word on the key is.
+/// A silent key that was pressed and that the OS now says is up is cleared after this long.
+pub const RELEASE_SILENCE_S: f64 = 0.5;
+/// A silent key the OS never saw pressed is cleared after this long: a partial press held still, or a lost 0.00.
+pub const STALE_S: f64 = 5.0;
+/// Less than this is no press anybody holds: what is left when a light touch's 0.00 was lost.
+pub const RESIDUE_MM: f64 = 0.30;
+/// A release whose 0.00 was lost was last seen above this (0.5 to 1.1 mm in a recording).
+pub const LOST_MM: f64 = 1.20;
+/// How often the OS is asked about the keys that are down.
+const PROBE_EVERY_S: f64 = 0.01;
 /// Presses shorter than this stay visible at their peak until this long after release.
 pub const TAP_HOLD_S: f64 = 0.12;
 
@@ -31,11 +40,14 @@ pub struct LiveState {
     code_of: HashMap<usize, String>,
     depths: BTreeMap<String, f64>,
     depths_idx: BTreeMap<usize, f64>,
-    lifting: HashMap<usize, (f64, String)>,
+    /// Keys whose last report moved up.
+    lifting: HashSet<usize>,
     seen: HashMap<usize, (f64, String)>,
     pressed: HashMap<usize, (f64, f64)>,
+    /// Keys the OS has seen down during this press.
+    was_down: HashSet<usize>,
     flash: HashMap<usize, (String, f64, f64)>,
-    last_stale: f64,
+    last_probe: f64,
     pub on_sample: Option<SampleHook>,
     pub is_key_down: Option<KeyDownProbe>,
 }
@@ -46,11 +58,12 @@ impl LiveState {
             code_of: km.code_of_index.iter().map(|(&i, c)| (i, c.clone())).collect(),
             depths: BTreeMap::new(),
             depths_idx: BTreeMap::new(),
-            lifting: HashMap::new(),
+            lifting: HashSet::new(),
             seen: HashMap::new(),
             pressed: HashMap::new(),
+            was_down: HashSet::new(),
             flash: HashMap::new(),
-            last_stale: 0.0,
+            last_probe: 0.0,
             on_sample: None,
             is_key_down: None,
         }
@@ -65,6 +78,7 @@ impl LiveState {
     fn cleared(&mut self, idx: usize, code: &str, t: f64) {
         let first = self.pressed.remove(&idx);
         self.seen.remove(&idx);
+        self.was_down.remove(&idx);
         if let Some((t0, peak)) = first {
             if t - t0 < TAP_HOLD_S {
                 self.flash.insert(idx, (code.to_string(), peak, t + TAP_HOLD_S));
@@ -93,7 +107,7 @@ impl LiveState {
             }
             match self.depths_idx.get(&idx) {
                 Some(&prev) if depth < prev => {
-                    self.lifting.insert(idx, (now, code.clone()));
+                    self.lifting.insert(idx);
                 }
                 _ => {
                     self.lifting.remove(&idx);
@@ -107,39 +121,35 @@ impl LiveState {
 
     /// The time-based rules, run after every drain pass.
     pub fn tick(&mut self, now: f64) {
-        let expired: Vec<(usize, String)> = self
-            .lifting
-            .iter()
-            .filter(|(_, (t, _))| now - t > RELEASE_SILENCE_S)
-            .map(|(&i, (_, c))| (i, c.clone()))
-            .collect();
-        for (idx, code) in expired {
-            self.depths.remove(&code);
-            self.depths_idx.remove(&idx);
-            self.lifting.remove(&idx);
-            self.cleared(idx, &code, now);
-            self.emit(idx, 0.0, now);
-        }
-        if !self.seen.is_empty() && self.is_key_down.is_some() && now - self.last_stale > 0.25 {
-            self.last_stale = now;
-            let silent: Vec<(usize, String)> = self
-                .seen
-                .iter()
-                .filter(|(_, (t, _))| now - t > STALE_S)
-                .map(|(&i, (_, c))| (i, c.clone()))
-                .collect();
-            for (idx, code) in silent {
-                let down = (self.is_key_down.as_ref().unwrap())(idx);
-                if down == Some(false) {
-                    self.depths.remove(&code);
-                    self.depths_idx.remove(&idx);
-                    self.lifting.remove(&idx);
-                    self.pressed.remove(&idx);
-                    self.seen.remove(&idx);
-                    self.emit(idx, 0.0, now);
-                } else {
-                    self.seen.insert(idx, (now, code)); // re-check in STALE_S
+        if !self.seen.is_empty() && now - self.last_probe >= PROBE_EVERY_S {
+            self.last_probe = now;
+            let mut gone = Vec::new();
+            for (&idx, (t, code)) in &self.seen {
+                let down = self.is_key_down.as_ref().and_then(|probe| probe(idx));
+                if down == Some(true) {
+                    self.was_down.insert(idx);
+                    continue;
                 }
+                let mm = self.depths_idx.get(&idx).copied().unwrap_or(0.0);
+                let limit = match down {
+                    Some(_) if mm < RESIDUE_MM || self.was_down.contains(&idx) => RELEASE_SILENCE_S,
+                    // Deeper than that it is held, whatever the OS says: it does not know every key by its usual name
+                    // (remapped ones), nor one held just above a deep actuation point.
+                    Some(_) if mm < LOST_MM => STALE_S,
+                    // Nobody to ask (Fn, Linux): a key last seen going up.
+                    None if self.lifting.contains(&idx) => RELEASE_SILENCE_S,
+                    _ => continue,
+                };
+                if now - t > limit {
+                    gone.push((idx, code.clone()));
+                }
+            }
+            for (idx, code) in gone {
+                self.depths.remove(&code);
+                self.depths_idx.remove(&idx);
+                self.lifting.remove(&idx);
+                self.cleared(idx, &code, now);
+                self.emit(idx, 0.0, now);
             }
         }
         let depths_idx = &self.depths_idx;
@@ -171,6 +181,7 @@ impl LiveState {
         self.lifting.clear();
         self.seen.clear();
         self.pressed.clear();
+        self.was_down.clear();
     }
 }
 
@@ -439,6 +450,28 @@ pub fn hid_to_vk(hid: u32) -> Option<u32> {
         0x4F => 0x27, 0x50 => 0x25, 0x51 => 0x28, 0x52 => 0x26,
         0xE0 => 0xA2, 0xE1 => 0xA0, 0xE2 => 0xA4, 0xE3 => 0x5B,
         0xE4 => 0xA3, 0xE5 => 0xA1, 0xE6 => 0xA5, 0xE7 => 0x5C,
+        _ => return None,
+    })
+}
+
+/// HID usage -> macOS virtual key code (`kVK_*` in Carbon's Events.h), for the same probe. Caps Lock is left out:
+/// macOS reports its light, not whether it is pressed.
+pub fn hid_to_mac(hid: u32) -> Option<u16> {
+    Some(match hid {
+        0x04 => 0x00, 0x05 => 0x0B, 0x06 => 0x08, 0x07 => 0x02, 0x08 => 0x0E, 0x09 => 0x03,
+        0x0A => 0x05, 0x0B => 0x04, 0x0C => 0x22, 0x0D => 0x26, 0x0E => 0x28, 0x0F => 0x25,
+        0x10 => 0x2E, 0x11 => 0x2D, 0x12 => 0x1F, 0x13 => 0x23, 0x14 => 0x0C, 0x15 => 0x0F,
+        0x16 => 0x01, 0x17 => 0x11, 0x18 => 0x20, 0x19 => 0x09, 0x1A => 0x0D, 0x1B => 0x07,
+        0x1C => 0x10, 0x1D => 0x06, 0x1E => 0x12, 0x1F => 0x13, 0x20 => 0x14, 0x21 => 0x15,
+        0x22 => 0x17, 0x23 => 0x16, 0x24 => 0x1A, 0x25 => 0x1C, 0x26 => 0x19, 0x27 => 0x1D,
+        0x28 => 0x24, 0x29 => 0x35, 0x2A => 0x33, 0x2B => 0x30, 0x2C => 0x31, 0x2D => 0x1B,
+        0x2E => 0x18, 0x2F => 0x21, 0x30 => 0x1E, 0x31 => 0x2A, 0x33 => 0x29, 0x34 => 0x27,
+        0x35 => 0x32, 0x36 => 0x2B, 0x37 => 0x2F, 0x38 => 0x2C, 0x3A => 0x7A, 0x3B => 0x78,
+        0x3C => 0x63, 0x3D => 0x76, 0x3E => 0x60, 0x3F => 0x61, 0x40 => 0x62, 0x41 => 0x64,
+        0x42 => 0x65, 0x43 => 0x6D, 0x44 => 0x67, 0x45 => 0x6F, 0x49 => 0x72, 0x4A => 0x73,
+        0x4B => 0x74, 0x4C => 0x75, 0x4D => 0x77, 0x4E => 0x79, 0x4F => 0x7C, 0x50 => 0x7B,
+        0x51 => 0x7D, 0x52 => 0x7E, 0x65 => 0x6E, 0xE0 => 0x3B, 0xE1 => 0x38, 0xE2 => 0x3A,
+        0xE3 => 0x37, 0xE4 => 0x3E, 0xE5 => 0x3C, 0xE6 => 0x3D, 0xE7 => 0x36,
         _ => return None,
     })
 }

@@ -1,5 +1,5 @@
 //! `MS_TOGG` (`Typist::toggle`, `choose_mode`) and the two key codes, with the real core.
-#![cfg(windows)]
+#![cfg(any(windows, target_os = "macos"))]
 
 use aether_typing::{Computer, KeyId, Mode, Mods, Typist, STATS_KEY, TOGGLE_KEY};
 

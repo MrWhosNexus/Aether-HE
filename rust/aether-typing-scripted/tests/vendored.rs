@@ -1,6 +1,6 @@
 //! What the scripted build is made of is what is pinned: upstream's `fake_model.c` byte for byte (UPSTREAM.md), and the
 //! word list the tests pack.
-#![cfg(windows)]
+#![cfg(any(windows, target_os = "macos"))]
 
 mod common;
 

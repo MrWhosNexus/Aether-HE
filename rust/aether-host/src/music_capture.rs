@@ -1,5 +1,5 @@
 //! Port of music.py's `MusicSource`: the capture thread. WASAPI loopback of
-//! the default render device -> 480-frame mono f32 blocks -> `MusicAnalyser::feed`.
+//! the default render device (macOS: a Core Audio tap, `music_mac`) -> 480-frame mono f32 blocks -> `MusicAnalyser::feed`.
 //! The DSP and shared state live in `aether_effects::music`; the OS capture
 //! sits behind [`CaptureBackend`] so the state machine is tested with a fake.
 //! Audio is processed in memory only, block by block; nothing is recorded.
@@ -14,6 +14,7 @@ use serde_json::{json, Value};
 
 pub const MSG_NO_DEVICE: &str = "No audio output device found.";
 pub const MSG_NOT_WINDOWS: &str = "Music visualizer needs Windows (WASAPI loopback capture).";
+pub const MSG_MACOS_TOO_OLD: &str = "Music visualizer needs macOS 14.2 or newer.";
 pub const DEVICE_CHECK_S: f64 = 1.0;
 pub const RETRY_S: f64 = 2.0;
 
@@ -40,8 +41,11 @@ pub trait CaptureBackend {
 pub type BackendFactory = Arc<dyn Fn() -> Box<dyn CaptureBackend> + Send + Sync>;
 
 /// `(available, reason)`: Windows can always try (no numpy/soundcard to be
-/// missing); other platforms report Python's text.
+/// missing); macOS needs process taps (14.2); other platforms report Python's text.
 pub fn availability() -> (bool, Option<String>) {
+    #[cfg(target_os = "macos")]
+    return if crate::music_mac::supported() { (true, None) } else { (false, Some(MSG_MACOS_TOO_OLD.to_string())) };
+    #[cfg(not(target_os = "macos"))]
     if cfg!(windows) {
         (true, None)
     } else {
@@ -129,11 +133,13 @@ pub struct MusicSource {
 }
 
 impl MusicSource {
-    /// The real source: WASAPI loopback on Windows, unavailable elsewhere.
+    /// The real source: WASAPI loopback on Windows, a process tap on macOS, unavailable elsewhere.
     pub fn new(shared: MusicShared) -> Self {
         #[cfg(windows)]
         let factory: BackendFactory = Arc::new(|| Box::new(wasapi_backend::WasapiBackend::new()));
-        #[cfg(not(windows))]
+        #[cfg(target_os = "macos")]
+        let factory: BackendFactory = Arc::new(|| Box::new(crate::music_mac::MacBackend));
+        #[cfg(not(any(windows, target_os = "macos")))]
         let factory: BackendFactory = Arc::new(|| Box::new(NoBackend));
         Self::with_backend(shared, factory, availability())
     }
@@ -225,8 +231,8 @@ impl MusicSource {
         let l = self.inner.life.lock().unwrap();
         let state = if ok { l.state } else { State::Unavailable };
         let reason = match state {
-            State::NoDevice => Some(MSG_NO_DEVICE.to_string()),
-            State::Error => Some(format!("Audio capture failed: {}", l.error.clone().unwrap_or_else(|| "unknown error".into()))),
+            State::NoDevice if l.error.is_none() => Some(MSG_NO_DEVICE.to_string()),
+            State::NoDevice | State::Error => Some(format!("Audio capture failed: {}", l.error.clone().unwrap_or_else(|| "unknown error".into()))),
             _ => reason,
         };
         let device = if state == State::Listening { l.device.clone() } else { None };
@@ -264,8 +270,9 @@ fn capture_thread(inner: Arc<Inner>, ev: Arc<StopEvent>) {
         };
         let mut stream = match backend.open(&dev.0, RATE as u32, HOP) {
             Ok(s) => s,
-            Err(_) => {
-                set_state(&inner, &ev, State::NoDevice, None, None);
+            // There is a device (it was just found), so say why it did not open.
+            Err(e) => {
+                set_state(&inner, &ev, State::NoDevice, None, Some(e));
                 ev.wait(inner.retry);
                 continue;
             }
@@ -306,9 +313,9 @@ fn capture(inner: &Inner, ev: &Arc<StopEvent>, backend: &mut dyn CaptureBackend,
     Ok(())
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 struct NoBackend;
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 impl CaptureBackend for NoBackend {
     fn enter(&mut self) -> Result<(), String> {
         Err(MSG_NOT_WINDOWS.into())

@@ -3,10 +3,10 @@
 //!
 //! What the other jobs send (`drain`, `toggle`, the stats line) is theirs to test: here only what the core knows,
 //! what is kept from the computer, and that a key sent again is the last event.
-#![cfg(windows)]
+#![cfg(any(windows, target_os = "macos"))]
 
 use aether_typing::{
-    win_hook, Computer, KeyEvent, KeyId, Mode, Mods, Origin, Reaction, Typist, STATS_KEY,
+    Computer, KeyEvent, KeyId, Mode, Mods, Origin, Reaction, Typist, STATS_KEY,
     TOGGLE_KEY,
 };
 
@@ -615,8 +615,10 @@ fn resetting_forgets_the_keys_and_the_line_and_types_nothing() {
     assert!(rig.knows_the_line(), "the core read it");
 }
 
+#[cfg(windows)]
 #[test]
 fn the_hook_tells_whose_key_it_is() {
+    use aether_typing::win_hook;
     // KBDLLHOOKSTRUCT flags: LLKHF_EXTENDED, LLKHF_INJECTED, LLKHF_UP.
     const EXTENDED: u32 = 0x01;
     const INJECTED: u32 = 0x10;

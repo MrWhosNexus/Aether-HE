@@ -800,8 +800,8 @@ impl Driver for Win60 {
         Ok(())
     }
 
-    /// Drain up to 256 reports; travel frames are `r[1]==33, r[5]==5`
-    /// (report id at r[0]), index `r[7]*22 + r[8]`, depth `(r[9]|r[10]<<8)/100`.
+    /// Drain up to 256 reports; travel frames ([`proto::is_travel_frame`])
+    /// have the report id at r[0], index `r[7]*22 + r[8]`, depth `(r[9]|r[10]<<8)/100`.
     fn poll_travel(&self, out: &mut Vec<(usize, f64)>) -> DResult<bool> {
         let Some(mut link) = self.reader_link() else { return Ok(false) };
         let mut heard = false;
@@ -811,7 +811,7 @@ impl Driver for Win60 {
             if r.len() < 11 {
                 break;
             }
-            if r[1] == 33 && r[5] == 5 {
+            if proto::is_travel_frame(&r) {
                 let idx = r[7] as usize * proto::ROW_STRIDE + r[8] as usize;
                 let depth = (r[9] as u16 | (r[10] as u16) << 8) as f64 / 100.0;
                 out.push((idx, depth));

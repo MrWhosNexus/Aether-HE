@@ -34,6 +34,24 @@ function glowFor(hex, alpha = 0.45) {
   const r = hexToRgb(hex); if (!r) return "rgba(255,255,255,0.3)";
   return `rgba(${r.r},${r.g},${r.b},${alpha})`;
 }
+/* The accent draws readings and labels on a near-black page, so a very dark
+   pick (black) would hide them. Below 3:1 contrast with the page it is mixed
+   with white until it reaches that; every other colour is used as picked, and
+   the saved palette always keeps the user's own choice. */
+const MIN_ACCENT_LUMINANCE = 0.12;
+function luminance({ r, g, b }) {
+  const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+function readable(hex) {
+  const c = hexToRgb(hex); if (!c) return hex;
+  for (let t = 0; t <= 1; t += 0.02) {
+    const m = { r: c.r + (255 - c.r) * t, g: c.g + (255 - c.g) * t, b: c.b + (255 - c.b) * t };
+    if (luminance(m) >= MIN_ACCENT_LUMINANCE)
+      return t === 0 ? hex : "#" + [m.r, m.g, m.b].map(v => Math.round(v).toString(16).padStart(2, "0")).join("");
+  }
+  return hex;
+}
 
 const DEFAULT_THEME = {
   palette: ["#6fe8c0"],          // 1-4 colors
@@ -45,7 +63,7 @@ const DEFAULT_THEME = {
 
 function applyTheme(theme) {
   const root = document.documentElement;
-  const colors = (theme.palette && theme.palette.length ? theme.palette : ["#6fe8c0"]);
+  const colors = (theme.palette && theme.palette.length ? theme.palette : ["#6fe8c0"]).map(readable);
   const c1 = colors[0];
   root.style.setProperty("--accent",      c1);
   root.style.setProperty("--accent-2",    colors[1] || c1);

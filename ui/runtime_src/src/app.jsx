@@ -1064,7 +1064,7 @@ function App() {
       userDisconnected.current = false;   // picking a board asks to connect to it
       setConnected(false);
       setLiveDepths(null); setLightFrame(null);
-      setTravelTest(false); setCalibrating(false); setCalibratedKeys(new Set());
+      setTravelTest(section === "actuation"); setCalibrating(false); setCalibratedKeys(new Set());
       setPerKeyActuation({}); setPerKeyTrigger({}); setGamepadOn(false);
       if (r.active) setBoard(r.active);
       const c = await apiCall("connect");
@@ -1661,14 +1661,17 @@ function App() {
   // that mode or unmounts, and the reader closes once nobody wants it.
   const [liveView, setLiveView] = useState(false);
   const liveWanted = travelTest || liveView;
+  // The Actuation tab shows live depth from the start; its switch turns it off until the tab is opened again.
+  useEffect(() => { setTravelTest(section === "actuation"); }, [section]);
   useEffect(() => {
     if (!connected || !liveWanted) {
       if (connected) apiCall("close_analog");
       setLiveDepths(null);
       return;
     }
-    apiCall("open_analog_codes", []);   // [] = all keys
     let alive = true, inflight = false;
+    // [] = all keys. A board that cannot stream its depth must not show the switch as on.
+    apiCall("open_analog_codes", []).then(r => { if (alive && r && r.ok === false) setTravelTest(false); });
     const id = setInterval(() => {
       // Hidden window: nobody can see the board, so don't serialise ~60 key
       // depths over the bridge 30x/s. `inflight` stops ticks queueing up

@@ -191,7 +191,7 @@
                           set_start_minimized): the sign-in (autostart) launch
                           begins hidden in the tray with the lighting running;
                           opening Aether yourself always shows the window.
-     The widget hides itself on platforms where neither is supported. */
+     Without sign-in start it is only a line of text (macOS: what closing the window does). */
   const Toggle = ({
     on,
     onClick,
@@ -293,7 +293,14 @@
       ...s,
       startMinimized: !s.startMinimized
     })));
-    if (!autostart.supported && !tray.supported) {
+
+    // No start at sign-in here (macOS): "Start minimized" only affects that launch, so neither switch is offered.
+    if (!autostart.supported && tray.supported) {
+      return /*#__PURE__*/React.createElement("div", {
+        className: "font-mono text-[10.5px] text-[var(--text-faint)] leading-relaxed"
+      }, "Closing the window keeps Aether running, with your lighting on. Use its menu bar icon to open the window, change the effect or speed, or quit. Starting Aether at sign-in is available on Windows.");
+    }
+    if (!autostart.supported) {
       return /*#__PURE__*/React.createElement("div", {
         className: "font-mono text-[10.5px] text-[var(--text-faint)] leading-relaxed"
       }, "Launch options (start with the OS, start minimized to the tray) are available on Windows.");

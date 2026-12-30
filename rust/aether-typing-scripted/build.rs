@@ -1,5 +1,5 @@
 //! The same C core as `aether-typing-c`, with upstream's `keyboard/fake_model.c` (vendored unmodified as
-//! `third_party/makes_sense/test/fake_model.c`) where `engine/model.c` was. Windows only. Dev only.
+//! `third_party/makes_sense/test/fake_model.c`) where `engine/model.c` was. Windows and macOS. Dev only.
 
 use std::path::PathBuf;
 
@@ -14,7 +14,7 @@ const SOURCES: [&str; 5] = [
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
-    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
+    if !matches!(std::env::var("CARGO_CFG_TARGET_OS").as_deref(), Ok("windows" | "macos")) {
         return;
     }
     let here = PathBuf::from(

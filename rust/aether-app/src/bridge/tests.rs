@@ -205,6 +205,8 @@ fn a_press_reactive_effect_claims_the_live_reader_and_releases_it() {
 #[test]
 fn analog_tab_and_calibration_share_the_stream_by_the_rules() {
     let b = bridge_with("analog", MockHardware::alive());
+    // On by default only on Windows; set before connecting, so connect has to start the reader.
+    b.call("set_stats_enabled", &[json!(true)]);
     b.call("connect", &[]);
     // Key statistics already own the stream: a shared reader covers the whole board.
     let all = keymap().indices().len();

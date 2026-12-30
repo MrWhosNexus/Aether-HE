@@ -40,7 +40,7 @@
   /* The one line under the title: what it is while off, how to turn it off while on, or what is wrong. */
   function statusLine(st, noBridge, problem, toggle) {
     if (noBridge || st && st.supported === false) return {
-      text: "Needs the Windows build of Aether.",
+      text: "Not available in this build of Aether.",
       tone: "dim"
     };
     if (!st) return {

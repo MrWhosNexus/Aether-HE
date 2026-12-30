@@ -23,6 +23,10 @@ dependencies = [
  "aether-updater",
  "hidapi",
  "http",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
+ "objc2-web-kit",
  "serde",
  "serde_json",
  "sha2",
@@ -70,6 +74,8 @@ name = "aether-host"
 version = "0.7.0"
 dependencies = [
  "aether-effects",
+ "objc2",
+ "objc2-foundation",
  "serde",
  "serde_json",
  "sha2",
@@ -97,6 +103,7 @@ dependencies = [
 name = "aether-typing"
 version = "0.7.0"
 dependencies = [
+ "objc2",
  "windows",
  "windows-sys 0.59.0",
 ]

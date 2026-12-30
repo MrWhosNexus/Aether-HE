@@ -11,11 +11,15 @@
 mod backups;
 mod boards;
 mod bridge;
+#[cfg(target_os = "macos")]
+mod macipc;
+#[cfg(target_os = "macos")]
+mod mactray;
 mod resources;
 mod single;
 mod store;
 mod tray;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 mod typing_host;
 #[cfg(windows)]
 mod winipc;
@@ -26,7 +30,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tao::dpi::LogicalSize;
 use tao::event::{Event, WindowEvent};
-use tao::event_loop::{ControlFlow, EventLoopBuilder};
+use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopWindowTarget};
 use tao::window::{Window, WindowBuilder};
 use wry::{WebContext, WebView, WebViewBuilder};
 
@@ -112,7 +116,8 @@ fn run() -> Result<(), String> {
     // browser, dropped files are refused) and IPC from any other URL is dropped.
     let page = file_uri(&index);
 
-    let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
+    #[cfg_attr(not(target_os = "macos"), allow(unused_mut))]
+    let mut event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
     {
         let p = proxy.clone();
@@ -123,7 +128,7 @@ fn run() -> Result<(), String> {
 
     let argv: Vec<String> = std::env::args().collect();
     let settings_now = bridge.load_settings_value();
-    // Tray residency (Windows): closing hides; without an icon, closing quits.
+    // Tray residency (Windows; the menu bar on macOS): closing hides; without an icon, closing quits.
     #[cfg(windows)]
     let tray_icon = {
         let p = proxy.clone();
@@ -131,12 +136,32 @@ fn run() -> Result<(), String> {
             let _ = p.send_event(UserEvent::Tray(cmd));
         })
     };
-    #[cfg(not(windows))]
-    let tray_icon: Option<NoTray> = None;
+    #[cfg(target_os = "macos")]
+    let tray_icon = {
+        mactray::install_app_menu();
+        let p = proxy.clone();
+        let b = bridge.clone();
+        mactray::Tray::start(
+            &resources::under(&res, mactray::ICON),
+            move || b.tray_state.lock().unwrap_or_else(|e| e.into_inner()).clone(),
+            move |cmd| {
+                let _ = p.send_event(UserEvent::Tray(cmd));
+            },
+        )
+    };
+    #[cfg(not(any(windows, target_os = "macos")))]
+    let tray_icon: Option<AppTray> = None;
     bridge.tray_supported.store(tray_icon.is_some(), std::sync::atomic::Ordering::SeqCst);
     let hidden = tray_icon.is_some() && tray::start_hidden(&argv, settings_now.as_ref());
     if let Some(t) = &tray_icon {
         t.set_main_visible(!hidden);
+    }
+    // A hidden start has no Dock icon and does not take the focus.
+    #[cfg(target_os = "macos")]
+    if hidden {
+        use tao::platform::macos::{ActivationPolicy, EventLoopExtMacOS};
+        event_loop.set_activation_policy(ActivationPolicy::Accessory);
+        event_loop.set_activate_ignoring_other_apps(false);
     }
 
     let window = WindowBuilder::new()
@@ -151,10 +176,10 @@ fn run() -> Result<(), String> {
     // page's first games_sync / games_status find it. Polling starts below, once the tray exists.
     bridge.init_games();
 
-    // The typing assist: the hook thread (Windows only; its events reach the bridge on a thread of their own, never
+    // The typing assist: the hook thread (Windows and macOS; its events reach the bridge on a thread of their own, never
     // inside the hook), the tray following it, and the hook going in if the feature is on and no game runs.
     let (typing_tx, typing_rx) = std::sync::mpsc::channel::<bridge::TypingEvent>();
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     match typing_host::RealTypingHost::start(typing_tx.clone()) {
         Ok(host) => bridge.set_typing_host(Arc::new(host)),
         Err(e) => eprintln!("aether-he: typing assist unavailable: {e}"),
@@ -174,7 +199,7 @@ fn run() -> Result<(), String> {
     }
     bridge.typing_start();
     if let Some(t) = &tray_icon {
-        tray_set_typing(t, tray::typing_menu(&bridge.typing_tray()));
+        t.set_typing(tray::typing_menu(&bridge.typing_tray()));
     }
 
     let mut ctx = WebContext::new(Some(webview_profile_dir(&udd)));
@@ -182,7 +207,6 @@ fn run() -> Result<(), String> {
     let ipc_bridge = bridge.clone();
     let (nav_page, ipc_page) = (page.clone(), page.clone());
     let builder = WebViewBuilder::new_with_web_context(&mut ctx)
-        .with_url(url)
         .with_background_color((7, 8, 13, 255))
         .with_devtools(std::env::var("AETHER_DEBUG").as_deref() == Ok("1"))
         .with_initialization_script(csp_script())
@@ -200,10 +224,16 @@ fn run() -> Result<(), String> {
         ;
     // The page's bridge calls (`window.ipc.postMessage` from the shim). wry's own
     // WebView2 handler panics on a `file://` source (http::Uri rejects the empty
-    // authority) and the panic aborts the process, so on Windows we register our own
-    // handler after the build (see winipc.rs); elsewhere wry's works.
+    // authority) and the panic aborts the process; its macOS handler drops the message
+    // instead. So both register our own after the build (winipc.rs, macipc.rs).
     let ipc = main_ipc(ipc_page, ipc_bridge, ipc_proxy);
-    #[cfg(not(windows))]
+    // A hidden window must keep running: the menu drives the page and the page uses timers.
+    #[cfg(target_os = "macos")]
+    let builder = builder.with_background_throttling(wry::BackgroundThrottlingPolicy::Disabled);
+    // On macOS the page is loaded only once our handler is attached.
+    #[cfg(not(target_os = "macos"))]
+    let builder = builder.with_url(url);
+    #[cfg(not(any(windows, target_os = "macos")))]
     let builder = builder.with_ipc_handler(move |req| ipc(&req.uri().to_string(), req.body()));
     #[cfg(windows)]
     let builder = {
@@ -218,6 +248,11 @@ fn run() -> Result<(), String> {
     let webview = builder.build(&window).map_err(|e| format!("webview: {e}"))?;
     #[cfg(windows)]
     winipc::attach(&webview, ipc)?;
+    #[cfg(target_os = "macos")]
+    {
+        macipc::attach(&webview, ipc)?;
+        webview.load_url(&url).map_err(|e| format!("page: {e}"))?;
+    }
     // The macOS healthy marker is written when the page reports its UI mounted
     // (bridge `report_ui_ready`), not here: the page has not loaded yet.
 
@@ -237,27 +272,32 @@ fn run() -> Result<(), String> {
     let mut panel: Option<(Window, WebView)> = None;
     let main_id = window.id();
     let mut game_name: Option<String> = None;
+    let quit = QuitOnce::default();
     event_loop.run(move |event, target, flow| {
         *flow = ControlFlow::Wait;
-        let show_main = |t: &Option<_>| {
+        let show_main = |t: &Option<AppTray>, target: &EventLoopWindowTarget<UserEvent>| {
+            dock_presence(target, true);
             window.set_visible(true);
             window.set_minimized(false);
             window.set_focus();
             if let Some(t) = t {
-                tray_set_visible(t, true);
+                t.set_main_visible(true);
             }
             let _ = webview.evaluate_script(
                 "window.dispatchEvent(new CustomEvent('aether:tray', {detail:{hidden:false}}))");
         };
-        let hide_main = |t: &Option<_>| {
+        let hide_main = |t: &Option<AppTray>, target: &EventLoopWindowTarget<UserEvent>| {
             window.set_visible(false);
+            dock_presence(target, false);
             if let Some(t) = t {
-                tray_set_visible(t, false);
+                t.set_main_visible(false);
             }
             let _ = webview.evaluate_script(
                 "window.dispatchEvent(new CustomEvent('aether:tray', {detail:{hidden:true}}))");
         };
-        let exit = |flow: &mut ControlFlow| {
+        // Every way out ends here: the menus, closing without a tray, and on macOS Cmd+Q, Dock > Quit and logout
+        // (tao only reports those as LoopDestroyed).
+        let shut_down = || quit.once(|| {
             // The keyboard hook first, then the board (the typing mode puts it back in `disconnect`).
             bridge.typing_shutdown();
             // Stops the engine (the board keeps its last frame) and releases HID.
@@ -265,42 +305,55 @@ fn run() -> Result<(), String> {
             bridge.call("disconnect", &[]);
             bridge.stop_overlays();
             if let Some(t) = &tray_icon {
-                tray_remove(t);
+                t.remove();
             }
+        });
+        let exit = |flow: &mut ControlFlow| {
+            shut_down();
             *flow = ControlFlow::Exit;
+        };
+        let push = |patch: Value| {
+            // Mirror it now so the menu / panel reflect it before the app's echo.
+            if let Some(m) = patch.as_object() {
+                bridge.tray_state.lock().unwrap().extend(m.clone());
+            }
+            let _ = webview.evaluate_script(&format!("window.__aetherTraySet && window.__aetherTraySet({patch})"));
         };
         match event {
             Event::UserEvent(UserEvent::Reply(id, json)) => {
                 // JSON is a JS expression; the page resolves the pending promise.
                 let _ = webview.evaluate_script(&format!("window.__aetherReply({id}, {json})"));
             }
-            Event::UserEvent(UserEvent::Show) => show_main(&tray_icon),
+            Event::UserEvent(UserEvent::Show) => show_main(&tray_icon, target),
+            // Dock click, or opening the app again (macOS).
+            Event::Reopen { .. } => show_main(&tray_icon, target),
+            Event::LoopDestroyed => shut_down(),
             Event::UserEvent(UserEvent::Game(name)) => {
                 game_name = name;
                 if let Some(t) = &tray_icon {
-                    tray_set_tooltip(t, &tray::tooltip_with_typing(game_name.as_deref(), &bridge.typing_tray()));
+                    t.set_tooltip(&tray::tooltip_with_typing(game_name.as_deref(), &bridge.typing_tray()));
                 }
             }
             Event::UserEvent(UserEvent::Typing(state)) => {
                 if let Some(t) = &tray_icon {
-                    tray_set_typing(t, tray::typing_menu(&state));
-                    tray_set_tooltip(t, &tray::tooltip_with_typing(game_name.as_deref(), &state));
+                    t.set_typing(tray::typing_menu(&state));
+                    t.set_tooltip(&tray::tooltip_with_typing(game_name.as_deref(), &state));
                 }
             }
             Event::UserEvent(UserEvent::TypingNotice(notice)) => {
                 if let Some(t) = &tray_icon {
                     let (title, text) = tray::typing_notice(&notice);
-                    tray_notify(t, title, &text);
+                    t.notify(title, &text);
                 }
             }
             Event::UserEvent(UserEvent::Tray(cmd)) => match cmd {
                 tray::TrayCmd::Open => {
                     hide_panel(&panel);
-                    show_main(&tray_icon);
+                    show_main(&tray_icon, target);
                 }
                 tray::TrayCmd::Hide => {
                     hide_panel(&panel);
-                    hide_main(&tray_icon);
+                    hide_main(&tray_icon, target);
                 }
                 tray::TrayCmd::Panel => {
                     if panel.is_none() {
@@ -324,6 +377,11 @@ fn run() -> Result<(), String> {
                         let _ = typing_tx.send(bridge::TypingEvent::Set(patch));
                     }
                 }
+                cmd @ (tray::TrayCmd::SetEffect(_) | tray::TrayCmd::SetSpeed(_)) => {
+                    if let Some(patch) = tray::menu_patch(&cmd) {
+                        push(patch);
+                    }
+                }
             },
             Event::UserEvent(UserEvent::Panel(id, method, args)) => {
                 let (answer, action) = {
@@ -332,16 +390,9 @@ fn run() -> Result<(), String> {
                 };
                 match action {
                     tray::PanelAction::None => {}
-                    tray::PanelAction::Push(patch) => {
-                        // Mirror it now so the panel reflects it before the app's echo.
-                        if let Some(m) = patch.as_object() {
-                            bridge.tray_state.lock().unwrap().extend(m.clone());
-                        }
-                        let _ = webview.evaluate_script(&format!(
-                            "window.__aetherTraySet && window.__aetherTraySet({patch})"));
-                    }
+                    tray::PanelAction::Push(patch) => push(patch),
                     tray::PanelAction::OpenMain => {
-                        show_main(&tray_icon);
+                        show_main(&tray_icon, target);
                         hide_panel(&panel);
                     }
                     tray::PanelAction::HidePanel => hide_panel(&panel),
@@ -356,7 +407,7 @@ fn run() -> Result<(), String> {
                     hide_panel(&panel);
                 } else if tray_icon.is_some() {
                     // Hide instead of quitting: the effects keep streaming.
-                    hide_main(&tray_icon);
+                    hide_main(&tray_icon, target);
                 } else {
                     exit(flow);
                 }
@@ -366,42 +417,48 @@ fn run() -> Result<(), String> {
     });
 }
 
-#[cfg(not(windows))]
-struct NoTray;
+#[cfg(windows)]
+use tray::Tray as AppTray;
+#[cfg(target_os = "macos")]
+use mactray::Tray as AppTray;
+#[cfg(not(any(windows, target_os = "macos")))]
+use NoTray as AppTray;
 
-#[cfg(windows)]
-fn tray_set_visible(t: &tray::Tray, on: bool) {
-    t.set_main_visible(on);
-}
-#[cfg(not(windows))]
-fn tray_set_visible(_t: &NoTray, _on: bool) {}
-#[cfg(windows)]
-fn tray_set_tooltip(t: &tray::Tray, text: &str) {
-    t.set_tooltip(text);
-}
-#[cfg(not(windows))]
-fn tray_set_tooltip(_t: &NoTray, _text: &str) {}
-#[cfg(windows)]
-fn tray_set_typing(t: &tray::Tray, entries: Vec<tray::MenuEntry>) {
-    t.set_typing(entries);
-}
-#[cfg(not(windows))]
-fn tray_set_typing(_t: &NoTray, _entries: Vec<tray::MenuEntry>) {}
-#[cfg(windows)]
-fn tray_notify(t: &tray::Tray, title: &str, text: &str) {
-    t.notify(title, text);
-}
-#[cfg(not(windows))]
-fn tray_notify(_t: &NoTray, _title: &str, _text: &str) {}
-#[cfg(windows)]
-fn tray_remove(t: &tray::Tray) {
-    t.remove();
-}
-#[cfg(not(windows))]
-fn tray_remove(_t: &NoTray) {}
-#[cfg(not(windows))]
+/// No tray on Linux: `tray_icon` is always None, so none of these run.
+#[cfg(not(any(windows, target_os = "macos")))]
+struct NoTray;
+#[cfg(not(any(windows, target_os = "macos")))]
 impl NoTray {
     fn set_main_visible(&self, _on: bool) {}
+    fn set_typing(&self, _entries: Vec<tray::MenuEntry>) {}
+    fn set_tooltip(&self, _text: &str) {}
+    fn notify(&self, _title: &str, _text: &str) {}
+    fn remove(&self) {}
+}
+
+/// macOS: a Dock icon only while the window shows. Nothing to do elsewhere.
+fn dock_presence(_target: &EventLoopWindowTarget<UserEvent>, _visible: bool) {
+    #[cfg(target_os = "macos")]
+    {
+        use tao::platform::macos::{ActivationPolicy, EventLoopWindowTargetExtMacOS};
+        _target.set_activation_policy_at_runtime(if _visible {
+            ActivationPolicy::Regular
+        } else {
+            ActivationPolicy::Accessory
+        });
+    }
+}
+
+/// The quit cleanup runs once, whichever route asks for it first.
+#[derive(Default)]
+struct QuitOnce(std::cell::Cell<bool>);
+
+impl QuitOnce {
+    fn once(&self, cleanup: impl FnOnce()) {
+        if !self.0.replace(true) {
+            cleanup();
+        }
+    }
 }
 
 fn hide_panel(panel: &Option<(Window, WebView)>) {
@@ -443,7 +500,6 @@ fn build_panel(target: &tao::event_loop::EventLoopWindowTarget<UserEvent>, ctx: 
     let page = file_uri(html);
     let (nav_page, ipc_page) = (page.clone(), page.clone());
     let v = WebViewBuilder::new_with_web_context(ctx)
-        .with_url(page)
         .with_background_color((7, 8, 13, 255))
         .with_initialization_script(csp_script())
         .with_initialization_script(bridge::shim_for(tray::PANEL_METHODS))
@@ -457,11 +513,18 @@ fn build_panel(target: &tao::event_loop::EventLoopWindowTarget<UserEvent>, ctx: 
         use wry::WebViewBuilderExtWindows;
         v.with_browser_accelerator_keys(false)
     };
-    #[cfg(not(windows))]
+    #[cfg(not(target_os = "macos"))]
+    let v = v.with_url(page);
+    #[cfg(not(any(windows, target_os = "macos")))]
     let v = v.with_ipc_handler(move |req| ipc(&req.uri().to_string(), req.body()));
     let v = v.build(&w).map_err(|e| format!("panel webview: {e}"))?;
     #[cfg(windows)]
     winipc::attach(&v, ipc)?;
+    #[cfg(target_os = "macos")]
+    {
+        macipc::attach(&v, ipc)?;
+        v.load_url(&page).map_err(|e| format!("panel page: {e}"))?;
+    }
     Ok((w, v))
 }
 
@@ -660,6 +723,16 @@ fn parse_call_in(body: &str, methods: &[&str]) -> Option<(u64, String, Vec<Value
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_quit_cleanup_runs_once_across_routes() {
+        let quit = QuitOnce::default();
+        let mut ran = 0;
+        // The menu's Exit, then the LoopDestroyed that follows it.
+        quit.once(|| ran += 1);
+        quit.once(|| ran += 1);
+        assert_eq!(ran, 1);
+    }
 
     #[test]
     fn file_uri_matches_python_as_uri() {

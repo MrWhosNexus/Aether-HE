@@ -1,6 +1,6 @@
 //! What is built is what is pinned: the packed files against packed/assets.sha256, and the C against the hashes in
 //! third_party/makes_sense/UPSTREAM.md.
-#![cfg(windows)]
+#![cfg(any(windows, target_os = "macos"))]
 
 use std::path::Path;
 

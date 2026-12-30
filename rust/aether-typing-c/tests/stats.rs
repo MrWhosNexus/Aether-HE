@@ -1,5 +1,5 @@
 //! `MS_STAT` with the real model: what it types, in what order, and what the keyboard knows afterwards.
-#![cfg(windows)]
+#![cfg(any(windows, target_os = "macos"))]
 
 use std::collections::BTreeSet;
 

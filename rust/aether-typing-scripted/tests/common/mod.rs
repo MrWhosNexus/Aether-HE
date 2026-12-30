@@ -4,13 +4,15 @@
 //! Nothing here installs a hook, injects a key or calls a Win32 input function. Every key is a `KeyEvent` handed to
 //! the port; what the port sends is applied to the field, in order, as a computer would receive it.
 #![allow(dead_code)]
-#![cfg(windows)]
+#![cfg(any(windows, target_os = "macos"))]
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::OnceLock;
 
-use aether_typing::win_host::{flush, hook_key, Core};
+use aether_typing::host::{flush, hook_key, Core};
+#[cfg(target_os = "macos")]
+use aether_typing::{mac_keys, mac_send};
 use aether_typing::{Computer, Engine, Focus, KeyEvent, KeyId, Mods, Origin, Reaction, Typist, Verdict};
 
 // ---- the keys (set-1 scan codes of a US keyboard; written out here, not read back from the port) -------------------
@@ -290,6 +292,16 @@ impl Field {
         }
     }
 
+    /// An event that carries whether Shift is held itself, as a Mac's do, whatever the keys say.
+    pub fn apply_flagged(&self, ev: KeyEvent, shift: bool) {
+        let real = std::mem::take(&mut self.0.borrow_mut().held);
+        if shift {
+            self.0.borrow_mut().held.push(LEFT_SHIFT);
+        }
+        self.apply(ev);
+        self.0.borrow_mut().held = real;
+    }
+
     pub fn text(&self) -> String {
         self.0.borrow().text.clone()
     }
@@ -375,6 +387,9 @@ pub const SETTLE_CALLS: u32 = 2000;
 pub enum Via {
     Typist,
     Core,
+    /// The core as a Mac's event tap has it (`mac_send`): keys as key codes and flags, batches posted from the tap.
+    #[cfg(target_os = "macos")]
+    Tap,
 }
 
 /// The keys of `host.py` `DESK_KEYS`.
@@ -418,9 +433,109 @@ impl Wired {
     }
 }
 
+/// `mac_send` and a made-up window server: events come to the tap one at a time, what the tap posts is on the computer
+/// before the event it was handling, and a bell comes by when the test says so (`Desk::bells_wait`) or at once.
+#[cfg(target_os = "macos")]
+pub struct TapSide {
+    core: RefCell<Core>,
+    held: Rc<mac_send::Held>,
+    pc: TapPc,
+    bell: mac_send::Bell,
+    /// Bells on their way.
+    bells: Cell<u32>,
+    wait: Cell<bool>,
+    down: RefCell<Vec<KeyId>>,
+    field: Rc<Field>,
+}
+
+/// The modifiers as the tap's events tell them; the focus from the test.
+#[cfg(target_os = "macos")]
+struct TapPc(Rc<mac_send::Held>, Rc<Pc>);
+
+#[cfg(target_os = "macos")]
+impl Computer for TapPc {
+    fn mods(&self) -> Mods {
+        self.0.mods()
+    }
+    fn caps_lock(&self) -> bool {
+        self.0.caps_lock()
+    }
+    fn focus(&self) -> Focus {
+        self.1.focus()
+    }
+}
+
+#[cfg(target_os = "macos")]
+impl TapSide {
+    fn post(&self, stroke: mac_send::Stroke) {
+        let mut mods = mac_keys::mods_of(stroke.flags);
+        assert!(!mods.beyond_shift(), "the typist never makes a shortcut: {stroke:?}");
+        let ev = KeyEvent { id: mac_keys::key_of(stroke.code), vk: 0, down: stroke.down };
+        mods.right_shift = false;
+        self.field.apply_flagged(ev, mods.left_shift);
+    }
+
+    /// One event of the keyboard's (or of other software). True if it is let through.
+    fn event(&self, ev: KeyEvent, origin: Origin, now: u32) -> bool {
+        use mac_send::Kind;
+        let code = mac_keys::code_of(ev.id).expect("a Mac has the key");
+        // What is held after this event.
+        let after = Pc::default();
+        after.mods.set(self.pc.1.mods.get());
+        after.hold(ev.id, ev.down);
+        let mods = after.mods.get();
+        let changes = mods != self.pc.1.mods.get();
+        let mut flags = mac_keys::flags_of(mods, ev.id);
+        if self.pc.1.caps.get() {
+            flags |= mac_keys::CAPS;
+        }
+        let kind = match (changes || ev.id == CAPS_LOCK, ev.down) {
+            // A Mac does not tell of Caps Lock coming up.
+            _ if ev.id == CAPS_LOCK && !ev.down => return true,
+            (true, _) => Kind::Flags,
+            (_, true) => Kind::Down,
+            (_, false) => Kind::Up,
+        };
+        let mut down = self.down.borrow_mut();
+        let repeat = ev.down && down.contains(&ev.id);
+        down.retain(|key| *key != ev.id);
+        if ev.down {
+            down.push(ev.id);
+        }
+        let got = mac_send::Tapped { kind, code, flags, repeat, origin };
+        self.with_out(|out| mac_send::tapped(&self.core, &self.held, &got, now, &self.pc, out))
+    }
+
+    /// In time, always; where the focus goes is the test's business.
+    fn with_out<R>(&self, f: impl FnOnce(&mac_send::Out) -> R) -> R {
+        f(&mac_send::Out { wait: &|| mac_send::Wait::Waiting, post: &|stroke| self.post(stroke), moves: &|| {} })
+    }
+
+    /// After every step that can queue something, as the thread does.
+    fn ring(&self, now: u32) {
+        let pending = self.core.borrow().has_output();
+        match self.bell.step(pending, now) {
+            mac_send::BellStep::Nothing => {}
+            mac_send::BellStep::Ring => self.bells.set(self.bells.get() + 1),
+            mac_send::BellStep::Lost => self.core.borrow_mut().lost_track(now, &self.pc),
+        }
+        if !self.wait.get() {
+            self.bells_come(now);
+        }
+    }
+
+    fn bells_come(&self, now: u32) {
+        for _ in 0..self.bells.take() {
+            self.with_out(|out| mac_send::bell_came(&self.core, now, &self.pc, out));
+        }
+    }
+}
+
 enum Port {
     Typist(Typist),
     Core(Rc<Wired>),
+    #[cfg(target_os = "macos")]
+    Tap(TapSide),
 }
 
 pub struct Desk {
@@ -456,6 +571,22 @@ impl Desk {
                     now: Cell::new(0),
                 }))
             }
+            #[cfg(target_os = "macos")]
+            Via::Tap => {
+                let held = Rc::new(mac_send::Held::default());
+                let mut core = Core::new(typist);
+                core.set_active(true, 0, &*pc);
+                Port::Tap(TapSide {
+                    core: RefCell::new(core),
+                    pc: TapPc(Rc::clone(&held), Rc::clone(&pc)),
+                    held,
+                    bell: mac_send::Bell::default(),
+                    bells: Cell::new(0),
+                    wait: Cell::new(false),
+                    down: RefCell::default(),
+                    field: Rc::clone(&field),
+                })
+            }
         };
         Desk {
             port,
@@ -476,6 +607,8 @@ impl Desk {
                 .typist()
                 .engine_mut()
                 .expect("an engine")),
+            #[cfg(target_os = "macos")]
+            Port::Tap(tap) => f(tap.core.borrow_mut().typist().engine_mut().expect("an engine")),
         }
     }
 
@@ -484,6 +617,8 @@ impl Desk {
         match &mut self.port {
             Port::Typist(typist) => f(typist),
             Port::Core(wired) => f(wired.core.borrow_mut().typist()),
+            #[cfg(target_os = "macos")]
+            Port::Tap(tap) => f(tap.core.borrow_mut().typist()),
         }
     }
 
@@ -491,7 +626,31 @@ impl Desk {
     pub fn core(&self) -> &RefCell<Core> {
         match &self.port {
             Port::Core(wired) => &wired.core,
+            #[cfg(target_os = "macos")]
+            Port::Tap(tap) => &tap.core,
             Port::Typist(_) => panic!("this desk goes through the typist only"),
+        }
+    }
+
+    /// Bells stay on their way until `bells_come` (or a key of the user's comes first).
+    #[cfg(target_os = "macos")]
+    pub fn bells_wait(&self, wait: bool) {
+        if let Port::Tap(tap) = &self.port {
+            tap.wait.set(wait);
+        }
+    }
+    #[cfg(target_os = "macos")]
+    pub fn bells_come(&self) {
+        if let Port::Tap(tap) = &self.port {
+            tap.bells_come(self.now);
+        }
+    }
+    /// A bell is on its way.
+    #[cfg(target_os = "macos")]
+    pub fn bells(&self) -> u32 {
+        match &self.port {
+            Port::Tap(tap) => tap.bells.get(),
+            _ => 0,
         }
     }
 
@@ -531,6 +690,12 @@ impl Desk {
                     wired.send(b)
                 });
                 if !swallowed {
+                    self.field.apply(ev);
+                }
+            }
+            #[cfg(target_os = "macos")]
+            Port::Tap(tap) => {
+                if tap.event(ev, origin, self.now) {
                     self.field.apply(ev);
                 }
             }
@@ -603,6 +768,15 @@ impl Desk {
                     wired.now.set(self.now);
                     wired.core.borrow_mut().work(self.now, &*wired.pc);
                     flush(&wired.core, self.now, &*wired.pc, &|b| wired.send(b));
+                }
+                #[cfg(target_os = "macos")]
+                Port::Tap(tap) => {
+                    // As the thread: the last batch goes out before the next is made.
+                    tap.ring(self.now);
+                    if !tap.core.borrow().has_output() {
+                        tap.core.borrow_mut().work(self.now, &tap.pc);
+                        tap.ring(self.now);
+                    }
                 }
             }
         }
