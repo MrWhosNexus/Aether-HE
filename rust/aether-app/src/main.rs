@@ -25,6 +25,10 @@ mod typing_host;
 mod winipc;
 
 use bridge::Bridge;
+#[cfg(windows)]
+#[path = "../icon_res.rs"]
+#[allow(dead_code)] // only the id is used here; build.rs uses the rest
+mod icon_res;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -164,7 +168,7 @@ fn run() -> Result<(), String> {
         event_loop.set_activate_ignoring_other_apps(false);
     }
 
-    let window = WindowBuilder::new()
+    let window = with_app_icon(WindowBuilder::new())
         .with_visible(!hidden)
         .with_title("Aether")
         .with_inner_size(LogicalSize::new(1340.0, 900.0))
@@ -483,12 +487,33 @@ fn place_panel(w: &Window) {
     w.set_outer_position(tao::dpi::LogicalPosition::new(origin.x + x as f64, origin.y + y as f64));
 }
 
+/// The icon in the exe (`build.rs`) on the window: its title bar, the taskbar and Alt+Tab.
+#[cfg(windows)]
+fn with_app_icon(w: WindowBuilder) -> WindowBuilder {
+    use tao::platform::windows::{IconExtWindows, WindowBuilderExtWindows};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CXICON, SM_CXSMICON};
+    let icon = |metric| {
+        // SAFETY: takes no pointers.
+        let px = u32::try_from(unsafe { GetSystemMetrics(metric) }).unwrap_or(0);
+        tao::window::Icon::from_resource(icon_res::APP_ICON_ID, Some(tao::dpi::PhysicalSize::new(px, px)))
+            .map_err(|e| eprintln!("aether-he: window icon: {e}"))
+            .ok()
+    };
+    w.with_window_icon(icon(SM_CXSMICON)).with_taskbar_icon(icon(SM_CXICON))
+}
+
+/// macOS takes the icon from the app bundle.
+#[cfg(not(windows))]
+fn with_app_icon(w: WindowBuilder) -> WindowBuilder {
+    w
+}
+
 /// The mini panel: a small frameless always-on-top webview on
 /// `ui/tray_panel.html` with its own six-method api.
 fn build_panel(target: &tao::event_loop::EventLoopWindowTarget<UserEvent>, ctx: &mut WebContext,
                html: &Path, proxy: tao::event_loop::EventLoopProxy<UserEvent>)
     -> Result<(Window, WebView), String> {
-    let w = WindowBuilder::new()
+    let w = with_app_icon(WindowBuilder::new())
         .with_title(format!("{} — mini mode", tray::APP_NAME))
         .with_inner_size(LogicalSize::new(tray::PANEL_W as f64, tray::PANEL_H as f64))
         .with_resizable(false)

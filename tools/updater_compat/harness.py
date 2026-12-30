@@ -31,8 +31,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 HISTORY_DIR = REPO_ROOT / "tools" / "updater_compat" / "history"
 CANONICAL_REPO = "MrWhosNexus/Aether-HE"
 OLD_REPO = "MrWhosNexus/aether-linux-app"
-DEFAULT_RELEASE_TAG = "v0.7.1"
-DEFAULT_RELEASE_VERSION = "0.7.1"
+DEFAULT_RELEASE_TAG = "v0.7.2"
+DEFAULT_RELEASE_VERSION = "0.7.2"
 
 
 @dataclasses.dataclass(frozen=True)
@@ -992,11 +992,11 @@ def inspect_packaging_files() -> dict[str, Any]:
                 r'#if FileExists("vendor\ViGEmBus_Setup.exe")' in installer_rust_text
             ),
             "default_version_is_release": (
-                '#define MyAppVersion     "0.7.1"' in installer_rust_text
+                '#define MyAppVersion     "0.7.2"' in installer_rust_text
             ),
         },
         "rust_workspace": {
-            "version_is_release": 'version = "0.7.1"' in cargo_ws,
+            "version_is_release": 'version = "0.7.2"' in cargo_ws,
             "bin_name_is_aether_he": 'name = "aether-he"' in cargo_app,
             "calls_macos_note_launch": "macos_note_launch()" in main_rs,
             # The healthy marker is written when the PAGE reports its UI mounted, not by
