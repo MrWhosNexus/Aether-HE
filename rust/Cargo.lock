@@ -10,7 +10,7 @@ checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
 name = "aether-app"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "aether-device",
  "aether-effects",
@@ -39,7 +39,7 @@ dependencies = [
 
 [[package]]
 name = "aether-device"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "aether-protocol",
  "hidapi",
@@ -50,7 +50,7 @@ dependencies = [
 
 [[package]]
 name = "aether-effects"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "realfft",
  "serde",
@@ -59,7 +59,7 @@ dependencies = [
 
 [[package]]
 name = "aether-games"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "flate2",
  "serde",
@@ -71,7 +71,7 @@ dependencies = [
 
 [[package]]
 name = "aether-host"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "aether-effects",
  "objc2",
@@ -86,14 +86,14 @@ dependencies = [
 
 [[package]]
 name = "aether-protocol"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "aether-stats"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -101,7 +101,7 @@ dependencies = [
 
 [[package]]
 name = "aether-typing"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "objc2",
  "windows",
@@ -110,7 +110,7 @@ dependencies = [
 
 [[package]]
 name = "aether-typing-c"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "aether-typing",
  "cc",
@@ -119,7 +119,7 @@ dependencies = [
 
 [[package]]
 name = "aether-typing-scripted"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "aether-typing",
  "cc",
@@ -128,7 +128,7 @@ dependencies = [
 
 [[package]]
 name = "aether-updater"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "serde",
  "serde_json",

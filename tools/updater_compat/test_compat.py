@@ -129,10 +129,10 @@ class UpdaterCompatTests(unittest.TestCase):
                 swap_cmd = row["popen_calls"][0]["cmd"]
                 self.assertEqual(swap_cmd[0], "/bin/sh")
                 self.assertTrue(swap_cmd[1].endswith("swap.sh"))
-                self.assertEqual(swap_cmd[11], "0.7.0")
-                self.assertTrue(swap_cmd[12].endswith("healthy-0.7.0"))
+                self.assertEqual(swap_cmd[11], harness.DEFAULT_RELEASE_VERSION)
+                self.assertTrue(swap_cmd[12].endswith("healthy-" + harness.DEFAULT_RELEASE_VERSION))
                 self.assertEqual(swap_cmd[13], "90")
-                self.assertTrue(swap_cmd[14].endswith("launching-0.7.0"))
+                self.assertTrue(swap_cmd[14].endswith("launching-" + harness.DEFAULT_RELEASE_VERSION))
             else:
                 self.assertFalse(row["check"]["update"], gen.id)
                 self.assertIsNone(row["check"]["asset_name"], gen.id)
